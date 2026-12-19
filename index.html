@@ -253,6 +253,61 @@
         .mapping-flash {
             animation: row-flash 0.6s ease-out;
         }
+        /* Zonas seguras del móvil (reloj, isla dinámica, barra inferior) al abrir la app desde el acceso directo */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --edge: 12px;
+        }
+        #remoteControllerView { --edge: 16px; }
+        @media (min-width: 640px) {
+            :root { --edge: 16px; }
+            #editorView, #bottomHud { --edge: 20px; }
+        }
+
+        #editorView, #remoteControllerView, #btMapperModal, #remoteModal, #topHud, #bottomHud {
+            padding-left: calc(var(--safe-left) + var(--edge));
+            padding-right: calc(var(--safe-right) + var(--edge));
+        }
+        #editorView, #remoteControllerView, #btMapperModal, #remoteModal, #topHud {
+            padding-top: calc(var(--safe-top) + var(--edge));
+        }
+        #editorView, #remoteControllerView, #btMapperModal, #remoteModal, #bottomHud {
+            padding-bottom: calc(var(--safe-bottom) + var(--edge));
+        }
+        #hudExpandToggleBtn {
+            bottom: calc(var(--safe-bottom) + var(--edge));
+            right: calc(var(--safe-right) + var(--edge));
+        }
+        #btMapperModal > div, #remoteModal > div { max-height: 100%; }
+        #voiceLiveBanner { top: calc(var(--safe-top) + 12px); }
+        #toastMsg { top: calc(var(--safe-top) + 16px); }
+
+        /* El guion no pasa por debajo del reloj y la batería */
+        #prompterView::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--safe-top);
+            background-color: inherit;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        /* Barra de controles en pantallas estrechas */
+        #bottomHud input[type=range] { min-width: 0; }
+        .hud-speed > button { flex-shrink: 0; }
+        @media (max-width: 639px) {
+            .hud-speed { order: 3; flex-basis: 100%; }
+        }
+        @media (max-width: 1023px) {
+            /* Hueco para el botón «Ocultar» */
+            .hud-modes { padding-right: 100px; }
+        }
     </style>
 </head>
 <body class="ifv-studio-bg flex flex-col h-[100dvh] w-screen select-none text-ifv-sky">
@@ -720,7 +775,7 @@
                     </div>
 
                     <!-- Velocidad -->
-                    <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                    <div class="hud-speed flex items-center gap-2 flex-1 min-w-[150px]">
                         <button onclick="adjustSetting('speed', -0.5)" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky font-bold border border-ifv-pastel/20">-</button>
                         <input id="hudSpeedSlider" type="range" min="0.5" max="10" step="0.5" value="2.5" oninput="updateSetting('speed', Number(this.value))" class="flex-1">
                         <button onclick="adjustSetting('speed', 0.5)" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky font-bold border border-ifv-pastel/20">+</button>
@@ -754,7 +809,7 @@
                 </div>
 
                 <!-- Fila 2: Espejo X/Y + Guía + Sensibilidad Voz + Seguir Voz -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ifv-pastel/15">
+                <div class="hud-modes flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ifv-pastel/15">
                     <div class="flex items-center gap-1.5">
                         <button id="hudMirrorXBtn" onclick="toggleSetting('mirrorX')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition">
                             <i class="ph-bold ph-flip-horizontal text-sm"></i>
