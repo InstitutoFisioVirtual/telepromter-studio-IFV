@@ -1404,6 +1404,12 @@
             updateVoiceProgressBadge();
         }
 
+        // Distancia de una palabra al inicio del visor en el sentido de lectura. Con Espejo Y el texto está
+        // volteado en vertical, así que en pantalla se mide desde abajo en vez de desde arriba.
+        function distanceFromReadingTop(rect, scrollerRect) {
+            return state.mirrorY ? scrollerRect.bottom - rect.bottom : rect.top - scrollerRect.top;
+        }
+
         function computeScrollYForWord(wordIndex) {
             const token = scriptTokens[wordIndex];
             if (!token || !token.el) return 0;
@@ -1412,7 +1418,7 @@
             const wordRect = token.el.getBoundingClientRect();
             const guidePxFromTop = scrollerRect.height * (state.guidePos / 100);
 
-            const wordAbsoluteTop = (wordRect.top - scrollerRect.top) + prompterScroller.scrollTop;
+            const wordAbsoluteTop = distanceFromReadingTop(wordRect, scrollerRect) + prompterScroller.scrollTop;
             const target = wordAbsoluteTop - guidePxFromTop + (wordRect.height * 0.45);
             return Math.max(0, target);
         }
@@ -1736,13 +1742,13 @@
         function syncNearestWordToCurrentScroll() {
             if (!scriptTokens.length) return;
             const scrollerRect = prompterScroller.getBoundingClientRect();
-            const guideY = scrollerRect.top + scrollerRect.height * (state.guidePos / 100);
+            const guideY = scrollerRect.height * (state.guidePos / 100);
 
             let closestIdx = 0;
             let minDiff = Infinity;
             for (let i = 0; i < scriptTokens.length; i++) {
                 const r = scriptTokens[i].el.getBoundingClientRect();
-                const diff = Math.abs(r.top - guideY);
+                const diff = Math.abs(distanceFromReadingTop(r, scrollerRect) - guideY);
                 if (diff < minDiff) {
                     minDiff = diff;
                     closestIdx = i;
