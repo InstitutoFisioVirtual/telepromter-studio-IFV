@@ -277,6 +277,32 @@
         #editorView, #remoteControllerView, #btMapperModal, #remoteModal, #bottomHud {
             padding-bottom: calc(var(--safe-bottom) + var(--edge));
         }
+        /* Editor en móvil: los ajustes nunca se quedan sin sitio; si no cabe todo, se desplaza la página */
+        @media (max-width: 1023px) {
+            #editorView > * { flex-shrink: 0; }
+            #editorGrid { min-height: 552px; }
+            #settingsPanel { min-height: 250px; }
+        }
+
+        /* Móvil en horizontal: guion a la izquierda y ajustes a la derecha, los dos a todo el alto */
+        @media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) and (max-width: 1023px) {
+            #editorView { --edge: 8px; gap: 8px; }
+            #editorView > header { flex-wrap: nowrap; padding: 6px 12px; border-radius: 14px; }
+            #editorView > header svg { height: 32px; }
+            #editorGrid {
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr);
+                gap: 8px;
+                min-height: 0;
+                flex-shrink: 1;
+            }
+            #scriptPanel, #settingsPanel { min-height: 0; border-radius: 14px; }
+            #settingsPanel { padding: 12px; }
+            #scriptInput { padding: 12px 16px; min-height: 0; }
+            .script-bar { padding-top: 6px; padding-bottom: 6px; }
+            .hide-landscape { display: none !important; }
+        }
+
         #hudExpandToggleBtn {
             bottom: calc(var(--safe-bottom) + var(--edge));
             right: calc(var(--safe-right) + var(--edge));
@@ -421,7 +447,7 @@
                     <svg class="h-9 sm:h-11 w-auto shrink-0 drop-shadow" viewBox="0 0 1000 336" role="img" aria-label="instituto fisio virtual">
                         <use href="#ifv-official-logo"></use>
                     </svg>
-                    <div class="hidden md:flex flex-col pl-3 border-l border-ifv-pastel/25 leading-tight">
+                    <div class="hide-landscape hidden md:flex flex-col pl-3 border-l border-ifv-pastel/25 leading-tight">
                         <span class="font-ifv-heading text-xs text-ifv-sky uppercase tracking-wider">Teleprompter Studio</span>
                         <span class="text-[11px] text-ifv-pastel">Grabación clínica y formación online</span>
                     </div>
@@ -457,12 +483,12 @@
         </header>
 
         <!-- Cuerpo Principal: Editor de Guion + Parámetros Técnicos -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 flex-1 min-h-0">
+        <div id="editorGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 flex-1 min-h-0">
             
             <!-- Columna Izquierda: Editor de Guion -->
-            <div class="lg:col-span-8 flex flex-col ifv-panel rounded-2xl overflow-hidden shadow-xl min-h-[290px]">
+            <div id="scriptPanel" class="lg:col-span-8 flex flex-col ifv-panel rounded-2xl overflow-hidden shadow-xl min-h-[290px]">
                 <!-- Barra Superior del Editor -->
-                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-ifv-pastel/15 bg-ifv-navy/55">
+                <div class="script-bar flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-ifv-pastel/15 bg-ifv-navy/55">
                     <div class="flex items-center gap-3 text-xs text-ifv-pastel">
                         <span class="flex items-center gap-1.5 font-ifv-heading text-ifv-sky">
                             <i class="ph-fill ph-file-text text-ifv-aqua text-sm"></i> Guion de estudio
@@ -485,8 +511,8 @@
                     placeholder="Escribe o pega aquí tu guion. Las indicaciones entre corchetes, como [PAUSA], serán ignoradas por el seguimiento de voz..."></textarea>
 
                 <!-- Pie del Editor -->
-                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-ifv-pastel/15 bg-ifv-navy/65">
-                    <div class="flex items-center gap-3 text-xs text-ifv-pastel">
+                <div class="script-bar flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-ifv-pastel/15 bg-ifv-navy/65">
+                    <div class="hide-landscape flex items-center gap-3 text-xs text-ifv-pastel">
                         <span class="flex items-center gap-1.5">
                             <i class="ph-fill ph-sun text-ifv-aqua text-base"></i> Wake Lock anti-apagado listo
                         </span>
@@ -499,7 +525,7 @@
                             <i class="ph-fill ph-microphone text-ifv-sky text-base"></i>
                             <span>Iniciar con Voz</span>
                         </button>
-                        <button onclick="enterPrompter(true)" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xs sm:text-sm shadow-lg shadow-black/30 border border-ifv-pastel/35 transition">
+                        <button onclick="enterPrompter(true)" class="hide-landscape flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xs sm:text-sm shadow-lg shadow-black/30 border border-ifv-pastel/35 transition">
                             <i class="ph-fill ph-play text-base"></i>
                             <span>Iniciar Pantalla Completa</span>
                         </button>
@@ -508,7 +534,7 @@
             </div>
 
             <!-- Columna Derecha: Panel Técnico de Lectura y Óptica (Sin selector de fuentes ni logos) -->
-            <div class="lg:col-span-4 flex flex-col gap-2.5 ifv-panel rounded-2xl p-4 shadow-xl overflow-y-auto">
+            <div id="settingsPanel" class="lg:col-span-4 flex flex-col gap-2.5 ifv-panel rounded-2xl p-4 shadow-xl overflow-y-auto">
                 <h2 class="text-xs font-ifv-heading tracking-wide text-ifv-pastel flex items-center gap-2 pb-0.5">
                     <i class="ph-bold ph-sliders-horizontal text-ifv-aqua text-sm"></i> Ajustes ópticos y de lectura
                 </h2>
