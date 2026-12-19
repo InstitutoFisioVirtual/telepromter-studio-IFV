@@ -390,9 +390,9 @@
         <!-- Cuerpo Principal: Editor de Guion + Parámetros Técnicos -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 flex-1 min-h-0">
             
-            <!-- Columna Izquierda: Editor de Guion y Plantillas Exclusivas IFV -->
+            <!-- Columna Izquierda: Editor de Guion -->
             <div class="lg:col-span-8 flex flex-col ifv-panel rounded-2xl overflow-hidden shadow-xl min-h-[290px]">
-                <!-- Barra Superior del Editor con Plantillas Exclusivas de Instituto Fisio Virtual -->
+                <!-- Barra Superior del Editor -->
                 <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-ifv-pastel/15 bg-ifv-navy/55">
                     <div class="flex items-center gap-3 text-xs text-ifv-pastel">
                         <span class="flex items-center gap-1.5 font-ifv-heading text-ifv-sky">
@@ -401,17 +401,8 @@
                         <span id="wordCountStats" class="text-[11px] text-ifv-pastel/90">0 palabras · ~0:00 min</span>
                     </div>
 
-                    <!-- Plantillas Rápidas Exclusivas IFV -->
+                    <!-- Acciones del guion -->
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="loadTemplate('pvsl')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar estructura PVSL [1. DESPEGUE] [2. VUELO] [3. ATERRIZAJE]">
-                            Estructura PVSL (IFV)
-                        </button>
-                        <button onclick="loadTemplate('clase')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar introducción didáctica de módulo clínico IFV">
-                            Clase / Módulo IFV
-                        </button>
-                        <button onclick="loadTemplate('reel')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar guion corto para Reel o Anuncio IFV">
-                            Reel / Anuncio IFV
-                        </button>
                         <button onclick="clearScript()" class="px-2.5 py-1 rounded-lg bg-ifv-navy/80 hover:bg-red-950/65 text-ifv-pastel hover:text-red-200 text-[11px] sm:text-xs font-medium border border-ifv-pastel/15 transition">
                             Limpiar guion
                         </button>
@@ -422,7 +413,7 @@
                 <textarea 
                     id="scriptInput"
                     class="flex-1 w-full p-4 sm:p-5 bg-transparent text-ifv-sky placeholder-ifv-pastel/40 text-base sm:text-lg leading-relaxed resize-none focus:outline-none select-text font-ifv-script"
-                    placeholder="Escribe o pega aquí tu guion de Instituto Fisio Virtual. Las indicaciones entre corchetes como [PAUSA] o [1. DESPEGUE] serán ignoradas por el seguimiento de voz..."></textarea>
+                    placeholder="Escribe o pega aquí tu guion. Las indicaciones entre corchetes, como [PAUSA], serán ignoradas por el seguimiento de voz..."></textarea>
 
                 <!-- Pie del Editor -->
                 <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-ifv-pastel/15 bg-ifv-navy/65">
@@ -1051,56 +1042,10 @@
     <!-- ===================================================================== -->
     <script type="module">
         // ---------------------------------------------------------------------
-        // 1. PLANTILLAS EXCLUSIVAS DE INSTITUTO FISIO VIRTUAL (IFV)
-        // ---------------------------------------------------------------------
-        const IFV_TEMPLATES = {
-            pvsl: `[1. DESPEGUE]
-Si eres fisioterapeuta y sientes que tus ingresos y tu tiempo dependen al cien por cien de estar diez horas seguidas frente a la camilla, en los próximos tres minutos vas a descubrir cómo estructurar tu propio servicio de fisioterapia online sin perder rigor clínico.
-
-En Instituto Fisio Virtual llevamos años acompañando a fisioterapeutas a digitalizar su metodología asistencial con sistemas claros y reproducibles.
-
-[2. VUELO]
-El error más frecuente al intentar trabajar online es vender videollamadas sueltas improvisadas, en lugar de diseñar un programa clínico estructurado por fases de evolución y ejercicio terapéutico.
-
-Cuando organizas tu valoración, la progresión de cargas y el seguimiento semanal dentro de un método claro, el paciente entiende su proceso, multiplica su adherencia desde casa y obtiene resultados medibles.
-
-[PAUSA]
-Al mismo tiempo, tú liberas horas de consulta presencial y construyes una vía profesional escalable desde cualquier lugar.
-
-[3. ATERRIZAJE]
-Justo debajo de este vídeo tienes el acceso para agendar tu sesión de diagnóstico con el equipo docente de Instituto Fisio Virtual.
-
-Elige el día y la hora que mejor te encajen, analizaremos tu especialidad clínica actual y trazaremos paso a paso la hoja de ruta de tu programa online.`,
-
-            clase: `[MÓDULO CLÍNICO IFV]
-Bienvenidos a un nuevo módulo formativo de Instituto Fisio Virtual.
-
-En esta clase vamos a abordar cómo trasladar el razonamiento clínico y la entrevista inicial del paciente al entorno digital con total seguridad diagnóstica.
-
-[PAUSA]
-Antes de prescribir cualquier pauta de ejercicio terapéutico online, necesitamos evaluar tres pilares fundamentales: la historia funcional del dolor, la tolerancia actual a la carga mecánica y el cribado de banderas clínicas.
-
-A lo largo de los próximos minutos veremos cómo estructurar el formulario previo a la consulta, qué test funcionales autoguiados pedir en cámara y cómo pactar objetivos medibles semana a semana con el paciente.
-
-Vamos a comenzar revisando el primer caso clínico en pantalla.`,
-
-            reel: `[GANCHO]
-¿Sigues pensando que para ayudar a un paciente con dolor musculoesquelético necesitas tratarlo en camilla en todas las sesiones?
-
-[PROBLEMA]
-Muchos fisioterapeutas terminan agotados tras jornadas interminables porque limitan todo su valor clínico al tratamiento pasivo presencial, dejando fuera la educación activa y la progresión estructurada del ejercicio.
-
-[SOLUCIÓN Y CTA]
-En Instituto Fisio Virtual enseñamos a fisioterapeutas como tú a transformar su criterio clínico en programas de rehabilitación online de alto impacto y máxima adherencia.
-
-Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir cómo aplicarlo en tu especialidad.`
-        };
-
-        // ---------------------------------------------------------------------
-        // 2. ESTADO GLOBAL EN MEMORIA
+        // 1. ESTADO GLOBAL EN MEMORIA
         // ---------------------------------------------------------------------
         const state = {
-            script: IFV_TEMPLATES.pvsl,
+            script: '',
             visorBg: 'oled',              // 'oled' (#000000 Negro Cristal) | 'navy' (#0b1d33 Navy Estudio)
             countdown: true,              // Cuenta atrás 3, 2, 1 opcional
             inPrompter: false,
@@ -1192,7 +1137,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         ]);
 
         // ---------------------------------------------------------------------
-        // 3. NOTIFICACIONES TOAST Y MÉTRICAS DEL EDITOR
+        // 2. NOTIFICACIONES TOAST Y MÉTRICAS DEL EDITOR
         // ---------------------------------------------------------------------
         let toastTimer = null;
         function showToast(text) {
@@ -1237,21 +1182,6 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
             const wpmBadge = document.getElementById('wpmEstimateBadge');
             if (wpmBadge) wpmBadge.textContent = `~${wpm} PPM`;
         }
-
-        window.loadTemplate = function(key) {
-            if (!IFV_TEMPLATES[key]) return;
-            state.script = IFV_TEMPLATES[key];
-            scriptInput.value = state.script;
-            updateScriptStats();
-            saveSettings();
-            syncHostState();
-            const labels = {
-                pvsl: 'Estructura PVSL (IFV) cargada',
-                clase: 'Clase / Módulo IFV cargado',
-                reel: 'Reel / Anuncio IFV cargado'
-            };
-            showToast(labels[key] || 'Plantilla IFV cargada');
-        };
 
         window.clearScript = function() {
             state.script = '';
@@ -1322,7 +1252,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         };
 
         // ---------------------------------------------------------------------
-        // 4. TOKENIZACIÓN DEL GUION (IGNORANDO INDICACIONES ENTRE CORCHETES)
+        // 3. TOKENIZACIÓN DEL GUION (IGNORANDO INDICACIONES ENTRE CORCHETES)
         // ---------------------------------------------------------------------
         function normalizeToken(word) {
             return word
@@ -1338,7 +1268,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
             state.currentWordIndex = 0;
             state.voiceAnchorIndex = 0;
 
-            const text = state.script.trim() || 'Escribe o selecciona una plantilla de Instituto Fisio Virtual para comenzar.';
+            const text = state.script.trim() || 'Vuelve al editor y escribe tu guion para comenzar.';
             const lines = text.split(/\n/);
             let idx = 0;
             let lineNumber = 1;
@@ -1488,7 +1418,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         }
 
         // ---------------------------------------------------------------------
-        // 5. MOTOR DE RECONOCIMIENTO DE VOZ EN TIEMPO REAL (N-GRAMAS + ANTI-SALTO)
+        // 4. MOTOR DE RECONOCIMIENTO DE VOZ EN TIEMPO REAL (N-GRAMAS + ANTI-SALTO)
         // ---------------------------------------------------------------------
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
@@ -1767,7 +1697,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         };
 
         // ---------------------------------------------------------------------
-        // 6. BUCLE DE ANIMACIÓN 60 FPS + CUENTA ATRÁS 3, 2, 1
+        // 5. BUCLE DE ANIMACIÓN 60 FPS + CUENTA ATRÁS 3, 2, 1
         // ---------------------------------------------------------------------
         function clearCountdown() {
             if (countdownInterval) {
@@ -1866,7 +1796,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         }, { passive: true });
 
         // ---------------------------------------------------------------------
-        // 7. CONFIGURADOR LIBRE DE MANDO BLUETOOTH / TECLADO / PEDAL / GAMEPAD
+        // 6. CONFIGURADOR LIBRE DE MANDO BLUETOOTH / TECLADO / PEDAL / GAMEPAD
         // ---------------------------------------------------------------------
         function executeControllerAction(actionId) {
             if (!actionId) return;
@@ -2194,7 +2124,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         }
 
         // ---------------------------------------------------------------------
-        // 8. PANTALLA COMPLETA (GITHUB PAGES & GOOGLE SITES) + WAKE LOCK + HUD
+        // 7. PANTALLA COMPLETA (GITHUB PAGES & GOOGLE SITES) + WAKE LOCK + HUD
         // ---------------------------------------------------------------------
         async function requestWakeLock() {
             if ('wakeLock' in navigator) {
@@ -2452,7 +2382,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         });
 
         // ---------------------------------------------------------------------
-        // 9. ACTUALIZACIÓN REACTIVA DE INTERFAZ IFV
+        // 8. ACTUALIZACIÓN REACTIVA DE INTERFAZ IFV
         // ---------------------------------------------------------------------
         function applyVisualSettings() {
             // Fondo del visor (Negro Cristal #000000 vs Navy Estudio #0b1d33)
@@ -2620,9 +2550,17 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         };
 
         // ---------------------------------------------------------------------
-        // 10. GUARDADO EN ESTE NAVEGADOR Y MANDO REMOTO EN OTRO MÓVIL
+        // 9. GUARDADO EN ESTE NAVEGADOR Y MANDO REMOTO EN OTRO MÓVIL
         // ---------------------------------------------------------------------
         const STORAGE_KEY = 'ifv_teleprompter_prefs';
+
+        // Versiones anteriores traían guiones de ejemplo: si quedó uno guardado sin modificar, se descarta
+        const OLD_SAMPLE_HASHES = [2237354778, 1940037099, 256191949];
+        function isOldSampleScript(text) {
+            let x = 5381;
+            for (const ch of text.trim()) x = (Math.imul(x, 33) ^ ch.codePointAt(0)) >>> 0;
+            return OLD_SAMPLE_HASHES.includes(x);
+        }
 
         function loadSettings() {
             let d = null;
@@ -2635,7 +2573,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
             if (typeof d.marginRight === 'number') state.marginRight = Math.max(0, Math.min(40, d.marginRight));
             if (typeof d.marginsLinked === 'boolean') state.marginsLinked = d.marginsLinked;
             if (typeof d.readingWidth === 'number') state.readingWidth = Math.max(50, Math.min(100, d.readingWidth));
-            if (typeof d.script === 'string' && d.script.trim().length > 0) {
+            if (typeof d.script === 'string' && d.script.trim().length > 0 && !isOldSampleScript(d.script)) {
                 state.script = d.script;
                 scriptInput.value = d.script;
             }
@@ -2984,8 +2922,8 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
             document.getElementById('rcProgressBar').style.width = `${pct}%`;
 
             const previewEl = document.getElementById('rcScriptPreview');
-            if (previewEl && remoteMirroredState.scriptSnippet) {
-                previewEl.textContent = remoteMirroredState.scriptSnippet.replace(/\s+/g, ' ').trim();
+            if (previewEl) {
+                previewEl.textContent = remoteMirroredState.scriptSnippet.replace(/\s+/g, ' ').trim() || 'La pantalla aún no tiene guion.';
             }
 
             const playIcon = document.getElementById('rcPlayIcon');
@@ -3054,7 +2992,7 @@ Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir c
         }
 
         // ---------------------------------------------------------------------
-        // 11. ARRANQUE INICIAL
+        // 10. ARRANQUE INICIAL
         // ---------------------------------------------------------------------
         window.onload = function() {
             initEditor();
