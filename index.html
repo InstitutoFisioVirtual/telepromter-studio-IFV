@@ -1,0 +1,3066 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b1d33">
+    <title>Teleprompter Pro — instituto fisio virtual</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tipografías Oficiales Fijas IFV: Geist (300, 400, 600, 700, 800) & Space Grotesk (400, 500, 600, 700) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        geist: ['Geist', 'system-ui', '-apple-system', 'sans-serif'],
+                        space: ['Space Grotesk', 'system-ui', 'sans-serif'],
+                        sans: ['Space Grotesk', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        ifv: {
+                            navy: '#0b1d33',      /* Navy principal */
+                            surface: '#1d3559',   /* Azul oscuro superficies/tarjetas */
+                            aqua: '#467297',      /* Aqua acento primario / línea guía / botones activos */
+                            pastel: '#abc6d0',    /* Azul pastel textos secundarios / bordes suaves */
+                            sky: '#e8f9ff'        /* Sky texto principal máxima legibilidad */
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --ifv-navy: #0b1d33;
+            --ifv-surface: #1d3559;
+            --ifv-aqua: #467297;
+            --ifv-pastel: #abc6d0;
+            --ifv-sky: #e8f9ff;
+            --ifv-border: rgba(171, 198, 208, 0.2);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--ifv-navy);
+            color: var(--ifv-sky);
+            font-family: 'Space Grotesk', sans-serif;
+            overscroll-behavior: none;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* Fondo institucional IFV */
+        .ifv-studio-bg {
+            background-color: var(--ifv-navy);
+            background-image:
+                radial-gradient(circle at 10% 8%, rgba(70, 114, 151, 0.26) 0%, transparent 46%),
+                radial-gradient(circle at 90% 88%, rgba(29, 53, 89, 0.75) 0%, transparent 55%),
+                linear-gradient(180deg, #0b1d33 0%, #081526 100%);
+        }
+
+        /* Superficies y paneles clínicos */
+        .ifv-panel {
+            background: linear-gradient(145deg, rgba(29, 53, 89, 0.74) 0%, rgba(11, 29, 51, 0.88) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--ifv-border);
+        }
+
+        .ifv-card {
+            background: rgba(11, 29, 51, 0.58);
+            border: 1px solid rgba(171, 198, 208, 0.16);
+        }
+
+        .ifv-header {
+            background: linear-gradient(90deg, rgba(29, 53, 89, 0.92) 0%, rgba(11, 29, 51, 0.94) 62%, rgba(70, 114, 151, 0.28) 100%);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--ifv-border);
+        }
+
+        /* Jerarquía tipográfica fija: Geist Semibold para titulares/marca, Space Grotesk para cuerpo/controles */
+        .font-ifv-heading {
+            font-family: 'Geist', sans-serif;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .font-ifv-script {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Transformaciones Espejo Físico (aplicadas exclusivamente al guion) */
+        .mirror-none { transform: scale(1, 1); }
+        .mirror-x { transform: scale(-1, 1); }
+        .mirror-y { transform: scale(1, -1); }
+        .mirror-xy { transform: scale(-1, -1); }
+
+        /* HUD auto-ocultable tras 3 segundos */
+        .hud-transition {
+            transition: opacity 0.32s ease, transform 0.32s ease;
+        }
+        .hud-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Modo de visualización a pantalla completa (GitHub Pages y Google Sites iframe):
+           Oculta cualquier encabezado superior y toda la vista del editor de forma garantizada,
+           funcione o no la Fullscreen API nativa dentro del iframe. */
+        body.is-viewing-fullscreen #editorView,
+        body.is-viewing-fullscreen header,
+        body.is-viewing-fullscreen .app-header,
+        body.is-viewing-fullscreen .top-bar {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            height: 0 !important;
+            overflow: hidden !important;
+        }
+
+        body.is-viewing-fullscreen #prompterView {
+            display: block !important;
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100dvh !important;
+            z-index: 9999 !important;
+            overflow: hidden !important;
+        }
+
+        /* Botón discreto para desplegar/ocultar la barra de herramientas durante la grabación */
+        #hudExpandToggleBtn {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: opacity 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            background: rgba(171, 198, 208, 0.24);
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: #e8f9ff;
+            border: 2.5px solid #467297;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            box-shadow: 0 0 12px rgba(70, 114, 151, 0.85);
+        }
+
+        /* Palabras interactivas del Teleprompter */
+        .tp-word {
+            display: inline-block;
+            padding: 0.02em 0.1em;
+            margin: 0 -0.02em;
+            border-radius: 0.22em;
+            color: #e8f9ff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            transition: color 0.14s ease, background-color 0.14s ease, opacity 0.18s ease, box-shadow 0.14s ease;
+            cursor: pointer;
+        }
+        .tp-word:hover {
+            background-color: rgba(70, 114, 151, 0.28);
+        }
+        .tp-word.word-cue {
+            color: #abc6d0;
+            font-weight: 700;
+            opacity: 0.78;
+        }
+        .tp-word.word-spoken {
+            opacity: 0.32;
+        }
+        .tp-word.word-active {
+            color: #e8f9ff;
+            background-color: rgba(70, 114, 151, 0.52);
+            box-shadow: 0 3px 0 0 #abc6d0, 0 0 18px rgba(70, 114, 151, 0.45);
+            opacity: 1 !important;
+        }
+        /* Marcador visible de posición del seguimiento de voz incluso en pausa o tras desplazar */
+        .tp-word.word-anchor {
+            color: #e8f9ff;
+            background-color: rgba(70, 114, 151, 0.34);
+            box-shadow: inset 0 -2px 0 0 #e8f9ff, 0 0 12px rgba(70, 114, 151, 0.35);
+            opacity: 1 !important;
+        }
+        .tp-word.word-next {
+            color: #e8f9ff;
+            opacity: 1;
+        }
+
+        /* Modo óptico en pantalla completa */
+        .visor-bg-oled {
+            background-color: #000000 !important;
+            background-image: none !important;
+        }
+        .visor-bg-navy {
+            background-color: #0b1d33 !important;
+            background-image: radial-gradient(circle at 50% 35%, rgba(29, 53, 89, 0.44) 0%, #0b1d33 76%) !important;
+        }
+
+        /* Pulso de micrófono en vivo */
+        @keyframes mic-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(232, 249, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(70, 114, 151, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(70, 114, 151, 0); }
+        }
+        .mic-live {
+            animation: mic-pulse 1.5s infinite;
+        }
+
+        /* Parpadeo verde de confirmación al pulsar un botón mapeado en Mando BT */
+        @keyframes row-flash {
+            0% { background-color: rgba(16, 185, 129, 0.48); border-color: #6ee7b7; transform: scale(1.014); }
+            100% { background-color: rgba(11, 29, 51, 0.58); border-color: rgba(171, 198, 208, 0.16); transform: scale(1); }
+        }
+        .mapping-flash {
+            animation: row-flash 0.6s ease-out;
+        }
+    </style>
+</head>
+<body class="ifv-studio-bg flex flex-col h-[100dvh] w-screen select-none text-ifv-sky">
+
+    <!-- ===================================================================== -->
+    <!-- DEFINICIÓN VECTORIAL OFICIAL EXACTA DE "instituto fisio virtual"      -->
+    <!-- Reutilizada de forma fija e inalterable en Estudio, Fullscreen y Mando-->
+    <!-- ===================================================================== -->
+    <svg width="0" height="0" class="hidden" aria-hidden="true">
+        <defs>
+            <symbol id="ifv-official-logo" viewBox="0 0 1000 336">
+                <!-- ISOTIPO OFICIAL ESFÉRICO DE 5 PIEZAS (cx=152, cy=168) -->
+                <!-- 1. Casquete polar superior -->
+                <path fill="#ffffff" d="M 93 33 C 111 14, 131 5, 152 5 C 173 5, 193 14, 211 33 C 218 40, 213 48, 202 48 L 102 48 C 91 48, 86 40, 93 33 Z"/>
+                <!-- 2. Banda latitudinal media-superior -->
+                <path fill="#ffffff" d="M 58 73 L 246 73 C 260 73, 265 86, 255 97 C 232 119, 194 130, 152 130 C 110 130, 72 119, 49 97 C 39 86, 44 73, 58 73 Z"/>
+                <!-- 3. Banda ecuatorial bicóncava (visor) con muescas laterales -->
+                <path fill="#ffffff" d="M 6 107 L 15 107 C 16 128, 72 148, 152 148 C 232 148, 288 128, 289 107 L 298 107 C 302 127, 304 147, 304 168 C 304 189, 302 209, 298 229 L 289 229 C 288 208, 232 188, 152 188 C 72 188, 16 208, 15 229 L 6 229 C 2 209, 0 189, 0 168 C 0 147, 2 127, 6 107 Z"/>
+                <!-- 4. Banda latitudinal media-inferior -->
+                <path fill="#ffffff" d="M 58 263 L 246 263 C 260 263, 265 250, 255 239 C 232 217, 194 206, 152 206 C 110 206, 72 217, 49 239 C 39 250, 44 263, 58 263 Z"/>
+                <!-- 5. Casquete polar inferior -->
+                <path fill="#ffffff" d="M 93 303 C 111 322, 131 331, 152 331 C 173 331, 193 322, 211 303 C 218 296, 213 288, 202 288 L 102 288 C 91 288, 86 296, 93 303 Z"/>
+
+                <!-- LOGOTIPO TIPOGRÁFICO DE 3 LÍNEAS ("instituto / fisio / virtual") -->
+                <!-- Línea 1: "instituto" (fina geométrica) -->
+                <g fill="#ffffff">
+                    <!-- i -->
+                    <circle cx="373" cy="11" r="6.2"/>
+                    <rect x="369" y="24" width="8" height="39" rx="1"/>
+                    <!-- n -->
+                    <path d="M 392 24 H 400 V 31 C 403.5 26, 409.5 23, 417 23 C 428.5 23, 435 30.5, 435 42 V 63 H 427 V 43 C 427 34.5, 422.5 30, 415 30 C 406.5 30, 400 35.5, 400 44.5 V 63 H 392 V 24 Z"/>
+                    <!-- s -->
+                    <path d="M 448 51 L 455.5 49.5 C 456.5 54.5, 461 57, 467.5 57 C 473.5 57, 477.5 54.5, 477.5 50.8 C 477.5 47.5, 474.8 45.8, 468.5 44.5 L 462 43.1 C 453.2 41.2, 449.2 37.5, 449.2 31.8 C 449.2 25.2, 455.5 23, 466 23 C 476 23, 482.5 26.8, 484 33 L 476.5 34.5 C 475.2 30.2, 471.5 28.8, 466 28.8 C 460.5 28.8, 457 31, 457 34.2 C 457 37.2, 459.5 38.8, 465.2 40 L 471.8 41.4 C 481.2 43.4, 485.5 46.8, 485.5 52.5 C 485.5 59.5, 478.5 63.8, 467.2 63.8 C 455.8 63.8, 449.2 58.8, 448 51 Z"/>
+                    <!-- t -->
+                    <path d="M 503 13 H 511 V 24 H 521 V 30.5 H 511 V 51.5 C 511 55.5, 513 57, 517.5 57 H 521.5 V 63.2 H 516 C 507.5 63.2, 503 59.5, 503 52 V 30.5 H 495.5 V 24 H 503 V 13 Z"/>
+                    <!-- i -->
+                    <circle cx="537" cy="11" r="6.2"/>
+                    <rect x="533" y="24" width="8" height="39" rx="1"/>
+                    <!-- t -->
+                    <path d="M 560 13 H 568 V 24 H 578 V 30.5 H 568 V 51.5 C 568 55.5, 570 57, 574.5 57 H 578.5 V 63.2 H 573 C 564.5 63.2, 560 59.5, 560 52 V 30.5 H 552.5 V 24 H 560 V 13 Z"/>
+                    <!-- u -->
+                    <path d="M 633 63 H 625 V 56 C 621.5 61, 615.5 64, 608 64 C 596.5 64, 590 56.5, 590 45 V 24 H 598 V 44 C 598 52.5, 602.5 57, 610 57 C 618.5 57, 625 51.5, 625 42.5 V 24 H 633 V 63 Z"/>
+                    <!-- t -->
+                    <path d="M 653 13 H 661 V 24 H 671 V 30.5 H 661 V 51.5 C 661 55.5, 663 57, 667.5 57 H 671.5 V 63.2 H 666 C 657.5 63.2, 653 59.5, 653 52 V 30.5 H 645.5 V 24 H 653 V 13 Z"/>
+                    <!-- o -->
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M 702 23 C 715 23, 724 31.8, 724 43.5 C 724 55.2, 715 64, 702 64 C 689 64, 680 55.2, 680 43.5 C 680 31.8, 689 23, 702 23 Z M 702 29.8 C 693.5 29.8, 688 35.5, 688 43.5 C 688 51.5, 693.5 57.2, 702 57.2 C 710.5 57.2, 716 51.5, 716 43.5 C 716 35.5, 710.5 29.8, 702 29.8 Z"/>
+                </g>
+
+                <!-- Línea 2: "fisio" (display geométrica bold con puntos de 'i' cortados en diagonal) -->
+                <g fill="#ffffff">
+                    <!-- f (ligadura superior amplia característica hacia la primera i) -->
+                    <path d="M 387 198 V 137 H 366 V 117 H 387 V 108 C 387 83, 403 72, 434 72 C 446 72, 456 73.5, 462 75.5 V 96 C 456 94.5, 449 93.5, 441 93.5 C 426 93.5, 419 98.5, 419 109.5 V 117 H 460 V 137 H 419 V 198 H 387 Z"/>
+                    <!-- primera i (tallo + punto con bisel diagonal superior-derecho) -->
+                    <path d="M 475 72 L 507 84 V 103 H 475 V 72 Z"/>
+                    <rect x="475" y="117" width="32" height="81"/>
+                    <!-- s -->
+                    <path d="M 521 171 L 551 167 C 553.5 175.5, 562 180, 575 180 C 587 180, 594 176.2, 594 170.5 C 594 165.5, 589.5 163, 577 161 L 558 158 C 536 154.5, 525 145, 525 130.5 C 525 113, 543 101, 572 101 C 600 101, 617 111.5, 621 127.5 L 592 131.5 C 589.5 123.8, 582.5 119.8, 572 119.8 C 561 119.8, 555 123.5, 555 128.8 C 555 133.8, 559.5 136.5, 571 138.2 L 590 141.2 C 614 145, 625 154, 625 168.8 C 625 188, 606 200, 574 200 C 542 200, 524.5 188.5, 521 171 Z"/>
+                    <!-- segunda i (tallo + punto con bisel diagonal superior-derecho) -->
+                    <path d="M 641 72 L 673 84 V 103 H 641 V 72 Z"/>
+                    <rect x="641" y="117" width="32" height="81"/>
+                    <!-- o -->
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M 742 101 C 776 101, 799 121.5, 799 150.5 C 799 179.5, 776 200, 742 200 C 708 200, 685 179.5, 685 150.5 C 685 121.5, 708 101, 742 101 Z M 742 124 C 726 124, 717 134.8, 717 150.5 C 717 166.2, 726 177, 742 177 C 758 177, 767 166.2, 767 150.5 C 767 134.8, 758 124, 742 124 Z"/>
+                </g>
+
+                <!-- Línea 3: "virtual" (display geométrica bold con punto de 'i' cortado en diagonal) -->
+                <g fill="#ffffff">
+                    <!-- v -->
+                    <path d="M 362 248 H 396 L 418 305 L 440 248 H 473 L 435 332 H 400 L 362 248 Z"/>
+                    <!-- i (tallo + punto con bisel diagonal superior-derecho) -->
+                    <path d="M 484 205 L 516 217 V 236 H 484 V 205 Z"/>
+                    <rect x="484" y="248" width="32" height="84"/>
+                    <!-- r -->
+                    <path d="M 534 248 H 565 V 264 C 571 252, 582 246, 597 246 C 601 246, 605 246.5, 608 247.2 V 274 C 603.5 273, 598.5 272.5, 593 272.5 C 576 272.5, 566 280.5, 566 296 V 332 H 534 V 248 Z"/>
+                    <!-- t -->
+                    <path d="M 627 222 H 659 V 248 H 679 V 270 H 659 V 301 C 659 308.5, 663 311.5, 672 311.5 H 680 V 332.5 C 674 333.5, 667 334, 660 334 C 638 334, 627 324, 627 303 V 270 H 612 V 248 H 627 V 222 Z"/>
+                    <!-- u -->
+                    <path d="M 793 332 H 762 V 318 C 755 328.5, 743 334.5, 728 334.5 C 705 334.5, 692 319.5, 692 295.5 V 248 H 724 V 289.5 C 724 303, 731 310, 742.5 310 C 754.5 310, 761 302.5, 761 288.5 V 248 H 793 V 332 Z"/>
+                    <!-- a -->
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M 857 245.5 C 887 245.5, 905 259, 905 282.5 V 332 H 875 V 321 C 868.5 330, 857 334.8, 842.5 334.8 C 821 334.8, 807 323, 807 306.5 C 807 288.5, 822.5 279.5, 851 279.5 H 873 V 277.5 C 873 269, 866.5 264.2, 855 264.2 C 844.5 264.2, 838 267.8, 836 274 L 809 270.5 C 813 254.5, 830.5 245.5, 857 245.5 Z M 851 316.5 C 864 316.5, 873 309.5, 873 299.5 V 295.5 H 854 C 842.5 295.5, 837 299.2, 837 305.8 C 837 312.5, 842.5 316.5, 851 316.5 Z"/>
+                    <!-- l -->
+                    <rect x="923" y="205" width="32" height="127"/>
+                </g>
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: ESTUDIO DE EDICIÓN Y CONFIGURACIÓN — INSTITUTO FISIO VIRTUAL -->
+    <!-- ===================================================================== -->
+    <div id="editorView" class="flex flex-col h-full w-full max-w-6xl mx-auto p-3 sm:p-5 gap-3 sm:gap-4 overflow-y-auto">
+        
+        <!-- Cabecera Principal con Logotipo Oficial Fijo de Instituto Fisio Virtual -->
+        <header class="ifv-header flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-xl">
+            <div class="flex flex-wrap items-center gap-3.5">
+                <!-- LOGOTIPO OFICIAL EXACTO FIJO E INALTERABLE -->
+                <div class="flex items-center gap-3 select-none">
+                    <svg class="h-9 sm:h-11 w-auto shrink-0 drop-shadow" viewBox="0 0 1000 336" role="img" aria-label="instituto fisio virtual">
+                        <use href="#ifv-official-logo"></use>
+                    </svg>
+                    <div class="hidden md:flex flex-col pl-3 border-l border-ifv-pastel/25 leading-tight">
+                        <span class="font-ifv-heading text-xs text-ifv-sky uppercase tracking-wider">Teleprompter Studio</span>
+                        <span class="text-[11px] text-ifv-pastel">Grabación clínica y formación online</span>
+                    </div>
+                </div>
+
+                <!-- Indicador de Sala Remota Activa -->
+                <span id="remoteBadgeHeader" class="hidden items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-ifv-aqua/35 text-ifv-sky border border-ifv-pastel/35">
+                    <span class="w-1.5 h-1.5 rounded-full bg-ifv-sky animate-ping"></span>
+                    Sala <span id="headerRoomCode" class="font-bold tracking-wider">----</span>
+                </span>
+            </div>
+
+            <!-- Controles de Dispositivos + Pantalla Completa -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Configurador Interactivo Mando BT / Pedal / Gamepad -->
+                <button onclick="openModal('btMapperModal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ifv-surface/85 hover:bg-ifv-aqua/55 text-ifv-sky text-xs sm:text-sm font-medium border border-ifv-pastel/25 transition" title="Configurar botones del mando Bluetooth, pedal o teclado">
+                    <i class="ph-fill ph-game-controller text-base text-ifv-pastel"></i>
+                    <span>Mando BT</span>
+                </button>
+
+                <!-- Conectar Otro Móvil como Mando -->
+                <button onclick="openModal('remoteModal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ifv-surface/85 hover:bg-ifv-aqua/55 text-ifv-sky text-xs sm:text-sm font-medium border border-ifv-pastel/25 transition">
+                    <i class="ph-fill ph-devices text-base text-ifv-pastel"></i>
+                    <span>Otro Móvil</span>
+                </button>
+
+                <!-- Lanzar Pantalla Completa -->
+                <button onclick="enterPrompter(true)" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xs sm:text-sm shadow-lg shadow-black/30 border border-ifv-pastel/35 transition active:scale-95">
+                    <i class="ph-bold ph-corners-out text-base"></i>
+                    <span>Iniciar Pantalla Completa</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Cuerpo Principal: Editor de Guion + Parámetros Técnicos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 flex-1 min-h-0">
+            
+            <!-- Columna Izquierda: Editor de Guion y Plantillas Exclusivas IFV -->
+            <div class="lg:col-span-8 flex flex-col ifv-panel rounded-2xl overflow-hidden shadow-xl min-h-[290px]">
+                <!-- Barra Superior del Editor con Plantillas Exclusivas de Instituto Fisio Virtual -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-ifv-pastel/15 bg-ifv-navy/55">
+                    <div class="flex items-center gap-3 text-xs text-ifv-pastel">
+                        <span class="flex items-center gap-1.5 font-ifv-heading text-ifv-sky">
+                            <i class="ph-fill ph-file-text text-ifv-aqua text-sm"></i> Guion de estudio
+                        </span>
+                        <span id="wordCountStats" class="text-[11px] text-ifv-pastel/90">0 palabras · ~0:00 min</span>
+                    </div>
+
+                    <!-- Plantillas Rápidas Exclusivas IFV -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="loadTemplate('pvsl')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar estructura PVSL [1. DESPEGUE] [2. VUELO] [3. ATERRIZAJE]">
+                            Estructura PVSL (IFV)
+                        </button>
+                        <button onclick="loadTemplate('clase')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar introducción didáctica de módulo clínico IFV">
+                            Clase / Módulo IFV
+                        </button>
+                        <button onclick="loadTemplate('reel')" class="px-2.5 py-1 rounded-lg bg-ifv-surface/90 hover:bg-ifv-aqua text-ifv-sky text-[11px] sm:text-xs font-medium border border-ifv-pastel/20 transition" title="Cargar guion corto para Reel o Anuncio IFV">
+                            Reel / Anuncio IFV
+                        </button>
+                        <button onclick="clearScript()" class="px-2.5 py-1 rounded-lg bg-ifv-navy/80 hover:bg-red-950/65 text-ifv-pastel hover:text-red-200 text-[11px] sm:text-xs font-medium border border-ifv-pastel/15 transition">
+                            Limpiar guion
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Área de Texto (Space Grotesk Fija) -->
+                <textarea 
+                    id="scriptInput"
+                    class="flex-1 w-full p-4 sm:p-5 bg-transparent text-ifv-sky placeholder-ifv-pastel/40 text-base sm:text-lg leading-relaxed resize-none focus:outline-none select-text font-ifv-script"
+                    placeholder="Escribe o pega aquí tu guion de Instituto Fisio Virtual. Las indicaciones entre corchetes como [PAUSA] o [1. DESPEGUE] serán ignoradas por el seguimiento de voz..."></textarea>
+
+                <!-- Pie del Editor -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-ifv-pastel/15 bg-ifv-navy/65">
+                    <div class="flex items-center gap-3 text-xs text-ifv-pastel">
+                        <span class="flex items-center gap-1.5">
+                            <i class="ph-fill ph-sun text-ifv-aqua text-base"></i> Wake Lock anti-apagado listo
+                        </span>
+                        <span id="wpmEstimateBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ifv-surface/60 border border-ifv-pastel/15 text-[11px] text-ifv-pastel">
+                            ~140 PPM
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button onclick="startWithVoiceFullscreen()" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-ifv-surface hover:bg-ifv-aqua/65 text-ifv-sky font-ifv-heading text-xs sm:text-sm border border-ifv-pastel/30 transition">
+                            <i class="ph-fill ph-microphone text-ifv-sky text-base"></i>
+                            <span>Iniciar con Voz</span>
+                        </button>
+                        <button onclick="enterPrompter(true)" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xs sm:text-sm shadow-lg shadow-black/30 border border-ifv-pastel/35 transition">
+                            <i class="ph-fill ph-play text-base"></i>
+                            <span>Iniciar Pantalla Completa</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Panel Técnico de Lectura y Óptica (Sin selector de fuentes ni logos) -->
+            <div class="lg:col-span-4 flex flex-col gap-2.5 ifv-panel rounded-2xl p-4 shadow-xl overflow-y-auto">
+                <h2 class="text-xs font-ifv-heading tracking-wide text-ifv-pastel flex items-center gap-2 pb-0.5">
+                    <i class="ph-bold ph-sliders-horizontal text-ifv-aqua text-sm"></i> Ajustes ópticos y de lectura
+                </h2>
+
+                <!-- Modo Óptico del Visor en Pantalla Completa + Cuenta Atrás -->
+                <div class="ifv-card rounded-xl p-3 space-y-2.5">
+                    <div>
+                        <span class="text-[11px] text-ifv-pastel block mb-1.5">Fondo en Pantalla Completa</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="bgOledBtn" onclick="updateSetting('visorBg', 'oled')" class="py-2 px-2.5 rounded-xl text-xs font-medium border transition flex items-center justify-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-black border border-ifv-pastel/50 shrink-0"></span>
+                                <span>Negro Cristal</span>
+                            </button>
+                            <button id="bgNavyBtn" onclick="updateSetting('visorBg', 'navy')" class="py-2 px-2.5 rounded-xl text-xs font-medium border transition flex items-center justify-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#0b1d33] border border-ifv-sky/60 shrink-0"></span>
+                                <span>Navy Estudio</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-ifv-pastel/15">
+                        <span class="text-xs text-ifv-pastel">Cuenta atrás (3, 2, 1...)</span>
+                        <button id="cfgCountdownBtn" onclick="toggleSetting('countdown')" class="px-3 py-1 rounded-lg text-xs font-bold border transition">
+                            Activada
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Velocidad y Tamaño de Texto -->
+                <div class="ifv-card rounded-xl p-3 space-y-3">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-ifv-pastel">Velocidad</span>
+                            <span id="cfgSpeedVal" class="font-bold text-ifv-sky bg-ifv-aqua/30 px-2 py-0.5 rounded-md border border-ifv-pastel/20">2.5x · ~140 PPM</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="adjustSetting('speed', -0.5)" class="w-8 h-8 rounded-lg bg-ifv-surface hover:bg-ifv-aqua/60 flex items-center justify-center text-ifv-sky font-bold border border-ifv-pastel/20">-</button>
+                            <input id="cfgSpeedSlider" type="range" min="0.5" max="10" step="0.5" value="2.5" oninput="updateSetting('speed', Number(this.value))" class="flex-1">
+                            <button onclick="adjustSetting('speed', 0.5)" class="w-8 h-8 rounded-lg bg-ifv-surface hover:bg-ifv-aqua/60 flex items-center justify-center text-ifv-sky font-bold border border-ifv-pastel/20">+</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-2.5 border-t border-ifv-pastel/15">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-ifv-pastel">Tamaño de texto</span>
+                            <span id="cfgFontVal" class="font-bold text-ifv-sky bg-ifv-aqua/30 px-2 py-0.5 rounded-md border border-ifv-pastel/20">46 px</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="adjustSetting('fontSize', -4)" class="w-8 h-8 rounded-lg bg-ifv-surface hover:bg-ifv-aqua/60 flex items-center justify-center text-ifv-sky text-xs font-bold border border-ifv-pastel/20">A-</button>
+                            <input id="cfgFontSlider" type="range" min="24" max="96" step="2" value="46" oninput="updateSetting('fontSize', Number(this.value))" class="flex-1">
+                            <button onclick="adjustSetting('fontSize', 4)" class="w-8 h-8 rounded-lg bg-ifv-surface hover:bg-ifv-aqua/60 flex items-center justify-center text-ifv-sky text-xs font-bold border border-ifv-pastel/20">A+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ancho de Columna de Lectura y Altura de Línea Guía -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="ifv-card rounded-xl p-2.5 space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-ifv-pastel">Ancho lectura</span>
+                            <span id="cfgWidthVal" class="text-ifv-sky font-bold">76%</span>
+                        </div>
+                        <input id="cfgWidthSlider" type="range" min="50" max="100" step="2" value="76" oninput="updateReadingWidth(Number(this.value))" class="w-full">
+                    </div>
+                    <div class="ifv-card rounded-xl p-2.5 space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-ifv-pastel">Línea guía</span>
+                            <span id="cfgGuideVal" class="text-ifv-sky font-bold">34%</span>
+                        </div>
+                        <input id="cfgGuideSlider" type="range" min="20" max="60" value="34" oninput="updateSetting('guidePos', Number(this.value))" class="w-full">
+                    </div>
+                </div>
+
+                <!-- Márgenes Laterales Izquierdo y Derecho (Simétricos o Independientes 0% - 40%) -->
+                <div class="ifv-card rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-medium text-ifv-pastel">Márgenes laterales (0% – 40%)</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="cfgMarginLockBtn" type="button" onclick="toggleMarginLock()" class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition" title="Alternar entre márgenes simétricos o izquierdo/derecho independientes">
+                                <i id="cfgMarginLockIcon" class="ph-bold ph-link text-xs"></i>
+                                <span id="cfgMarginLockLabel">Simétricos</span>
+                            </button>
+                            <button type="button" onclick="resetLateralMargins()" class="px-2 py-0.5 rounded-md bg-ifv-navy/85 hover:bg-ifv-surface text-[11px] text-ifv-pastel hover:text-ifv-sky border border-ifv-pastel/20 transition" title="Restaurar márgenes por defecto">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-ifv-pastel/90">Margen izq.</span>
+                                <span id="cfgMarginLeftVal" class="text-ifv-sky font-bold">12%</span>
+                            </div>
+                            <input id="cfgMarginLeftSlider" type="range" min="0" max="40" step="1" value="12" oninput="updateLateralMargin('left', Number(this.value))" class="w-full">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-ifv-pastel/90">Margen der.</span>
+                                <span id="cfgMarginRightVal" class="text-ifv-sky font-bold">12%</span>
+                            </div>
+                            <input id="cfgMarginRightSlider" type="range" min="0" max="40" step="1" value="12" oninput="updateLateralMargin('right', Number(this.value))" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modo Espejo Físico Cristal Divisor -->
+                <div class="ifv-card rounded-xl p-3 space-y-2">
+                    <span class="text-[11px] text-ifv-pastel block">Modo espejo para teleprompter físico (cristal 45°)</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="cfgMirrorXBtn" onclick="toggleSetting('mirrorX')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-medium transition">
+                            <i class="ph-bold ph-flip-horizontal text-sm"></i>
+                            <span>Espejo X</span>
+                        </button>
+                        <button id="cfgMirrorYBtn" onclick="toggleSetting('mirrorY')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-medium transition">
+                            <i class="ph-bold ph-flip-vertical text-sm"></i>
+                            <span>Espejo Y</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Reconocimiento de Voz en Español -->
+                <div class="ifv-card rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-microphone text-ifv-sky text-base"></i>
+                            <div>
+                                <span class="text-xs font-ifv-heading text-ifv-sky block">Seguir Voz (N-gramas)</span>
+                                <span class="text-[11px] text-ifv-pastel">Avanza exactamente a tu ritmo</span>
+                            </div>
+                        </div>
+                        <button id="cfgVoiceBtn" onclick="toggleVoiceMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition">
+                            Desactivado
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-ifv-pastel/15">
+                        <div>
+                            <label class="text-[10px] text-ifv-pastel block mb-1">Idioma</label>
+                            <select id="voiceLangSelect" onchange="updateVoiceLang(this.value)" class="w-full bg-ifv-navy/90 border border-ifv-pastel/25 rounded-lg px-2 py-1 text-xs text-ifv-sky focus:outline-none">
+                                <option value="es-ES" selected>Español (España)</option>
+                                <option value="es-MX">Español (Latam)</option>
+                                <option value="en-US">English (US)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-ifv-pastel block mb-1">Sensibilidad</label>
+                            <select id="voiceToleranceSelect" onchange="updateVoiceTolerance(this.value)" class="w-full bg-ifv-navy/90 border border-ifv-pastel/25 rounded-lg px-2 py-1 text-xs text-ifv-sky focus:outline-none">
+                                <option value="precise">Preciso</option>
+                                <option value="balanced" selected>Equilibrado</option>
+                                <option value="flexible">Flexible</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: MODO TELEPROMPTER INMERSIVO A PANTALLA COMPLETA              -->
+    <!-- (Negro Cristal #000000 o Navy Estudio #0b1d33 + Fallback iOS 100dvh)  -->
+    <!-- ===================================================================== -->
+    <div id="prompterView" class="hidden fixed inset-0 z-[9999] visor-bg-oled w-screen h-[100dvh] overflow-hidden select-none">
+        
+        <!-- CONTENEDOR ESPEJADO: Solo invierte el texto del guion y la línea guía -->
+        <div id="mirrorStage" class="relative w-full h-full mirror-none overflow-hidden bg-transparent">
+            
+            <!-- Franja Guía de Lectura Activa (#467297) -->
+            <div id="eyeGuideBar" class="pointer-events-none absolute left-0 right-0 z-20 flex items-center justify-between" style="top: 34%; transform: translateY(-50%);">
+                <div class="w-0 h-0 border-t-[9px] border-t-transparent border-b-[9px] border-b-transparent border-l-[13px] border-l-[#467297] ml-1 sm:ml-2"></div>
+                <div class="flex-1 h-16 sm:h-20 mx-2 rounded-lg bg-[#467297]/[0.09] border-y border-[#467297]/45"></div>
+                <div class="w-0 h-0 border-t-[9px] border-t-transparent border-b-[9px] border-b-transparent border-r-[13px] border-r-[#467297] mr-1 sm:mr-2"></div>
+            </div>
+
+            <!-- Scroller Principal del Guion (Space Grotesk fija, color #e8f9ff) -->
+            <div id="prompterScroller" class="w-full h-full overflow-y-auto no-scrollbar bg-transparent" style="scroll-behavior: auto;">
+                <div id="topSpacer" class="w-full" style="height: 34vh;"></div>
+
+                <div id="prompterTextContainer" class="text-ifv-sky font-ifv-script tracking-tight" style="font-size: 46px; line-height: 1.48; padding-left: 12%; padding-right: 12%;">
+                </div>
+
+                <div class="w-full" style="height: 75vh;"></div>
+            </div>
+        </div>
+
+        <!-- OVERLAY DE CUENTA ATRÁS (3, 2, 1...) -->
+        <div id="countdownOverlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
+            <div id="countdownNumber" class="text-8xl sm:text-9xl font-ifv-heading font-bold text-ifv-sky drop-shadow-[0_0_30px_rgba(70,114,151,0.9)]">3</div>
+            <p class="mt-3 text-xs uppercase tracking-[0.25em] text-ifv-pastel font-medium">Grabando en...</p>
+        </div>
+
+        <!-- INDICADOR EN VIVO DEL MICRÓFONO (NUNCA se invierte) -->
+        <div id="voiceLiveBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-ifv-navy/95 border border-ifv-aqua/75 text-xs backdrop-blur-md shadow-2xl pointer-events-auto">
+            <span class="w-2.5 h-2.5 rounded-full bg-ifv-sky mic-live shrink-0"></span>
+            <span id="voiceHeardText" class="text-ifv-sky font-medium max-w-[160px] sm:max-w-[240px] truncate">Escuchando voz en español...</span>
+            <span id="voiceAnchorBadge" class="text-[11px] font-medium text-ifv-sky bg-ifv-surface/85 px-2 py-0.5 rounded-full border border-ifv-pastel/25 max-w-[130px] truncate">Ancla: inicio</span>
+            <span id="voiceWordProgress" class="text-[11px] text-ifv-pastel pl-1 border-l border-ifv-pastel/25">0/0</span>
+        </div>
+
+        <!-- BOTÓN DISCRETO PARA DESPLEGAR / OCULTAR LA BARRA DE HERRAMIENTAS BAJO DEMANDA -->
+        <button
+            id="hudExpandToggleBtn"
+            type="button"
+            onclick="toggleHudManual()"
+            class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[35] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ifv-navy/75 hover:bg-ifv-surface/90 text-ifv-pastel hover:text-ifv-sky text-xs font-ifv-heading border border-ifv-pastel/20 shadow-lg opacity-75 hover:opacity-100"
+            aria-label="Desplegar u ocultar barra de herramientas"
+            title="Desplegar u ocultar barra de herramientas"
+        >
+            <i id="hudExpandIcon" class="ph-bold ph-sliders-horizontal text-sm text-ifv-aqua"></i>
+            <span id="hudExpandLabel">Controles</span>
+        </button>
+
+        <!-- BARRA SUPERIOR HUD FLOTANTE CON LOGO OFICIAL FIJO IFV (Se oculta a los 3s para evitar reflejos fantasma en el cristal y NUNCA se invierte) -->
+        <div id="topHud" class="hud-transition fixed top-0 left-0 right-0 z-30 p-3 sm:p-4 flex items-center justify-between bg-gradient-to-b from-black/85 via-black/45 to-transparent">
+            <div class="flex items-center gap-2">
+                <button onclick="exitPrompter()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ifv-navy/90 hover:bg-ifv-surface text-ifv-sky text-xs sm:text-sm font-ifv-heading border border-ifv-pastel/25 backdrop-blur-md">
+                    <i class="ph-bold ph-arrow-left"></i>
+                    <span>Salir</span>
+                </button>
+                <button onclick="resetScroll()" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-ifv-navy/90 hover:bg-ifv-surface text-ifv-sky text-xs sm:text-sm border border-ifv-pastel/25 backdrop-blur-md" title="Reiniciar al inicio">
+                    <i class="ph-bold ph-arrow-counter-clockwise text-base"></i>
+                </button>
+
+                <!-- Sello Oficial Fijo Semi-Transparente de Instituto Fisio Virtual (Auto-ocultable con el HUD) -->
+                <div class="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-ifv-navy/75 border border-ifv-pastel/15 backdrop-blur-md select-none opacity-85">
+                    <svg class="h-5 w-auto" viewBox="0 0 1000 336" aria-label="instituto fisio virtual">
+                        <use href="#ifv-official-logo"></use>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Badge Wake Lock Activo -->
+                <span id="wakeLockHudBadge" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-ifv-navy/85 border border-ifv-aqua/40 text-[11px] text-ifv-pastel" title="Pantalla protegida contra apagado automático">
+                    <i class="ph-fill ph-lock-key text-ifv-aqua"></i> Pantalla activa
+                </span>
+
+                <!-- Selector rápido Negro Cristal vs Navy Estudio -->
+                <button id="hudBgToggleBtn" onclick="toggleVisorBackground()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-ifv-navy/90 hover:bg-ifv-surface text-ifv-pastel hover:text-ifv-sky text-xs font-medium border border-ifv-pastel/25 backdrop-blur-md" title="Alternar entre Negro Cristal (#000000) y Navy Estudio (#0b1d33)">
+                    <i class="ph-fill ph-circle-half text-sm text-ifv-aqua"></i>
+                    <span id="hudBgLabel" class="hidden md:inline">Negro Cristal</span>
+                </button>
+
+                <!-- Progreso y Tiempo Restante -->
+                <span id="progressIndicator" class="px-2.5 py-1.5 rounded-xl bg-ifv-navy/90 border border-ifv-pastel/20 text-ifv-pastel text-xs font-medium">0% · 0:00</span>
+
+                <button onclick="openModal('btMapperModal')" class="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-ifv-navy/90 hover:bg-ifv-surface text-ifv-sky border border-ifv-pastel/25 backdrop-blur-md" title="Configurar Mando BT">
+                    <i class="ph-fill ph-game-controller text-base"></i>
+                </button>
+
+                <button onclick="toggleNativeFullscreen()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ifv-aqua/90 hover:bg-ifv-aqua text-ifv-sky text-xs sm:text-sm font-ifv-heading border border-ifv-pastel/30 backdrop-blur-md">
+                    <i id="fsIcon" class="ph-bold ph-corners-out text-base"></i>
+                    <span class="hidden sm:inline">Fullscreen</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA INFERIOR HUD FLOTANTE (Auto-ocultable a los 3s, NUNCA se invierte) -->
+        <div id="bottomHud" class="hud-transition fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-5 flex flex-col items-center bg-gradient-to-t from-black/90 via-black/60 to-transparent">
+            <div class="w-full max-w-3xl ifv-panel rounded-2xl p-3 sm:p-3.5 shadow-2xl space-y-2.5">
+                
+                <!-- Fila 1: Play/Pausa + Avanzar/Retroceder + Velocidad + Tamaño -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button id="playPauseBtn" onclick="togglePlay()" class="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xs sm:text-sm shadow-lg border border-ifv-pastel/35 transition active:scale-95 min-w-[110px]">
+                            <i id="playPauseIcon" class="ph-fill ph-play text-base"></i>
+                            <span id="playPauseLabel">PLAY</span>
+                        </button>
+                        <button onclick="stepPrompter(-1)" class="p-2.5 rounded-xl bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky border border-ifv-pastel/25" title="Retroceder líneas">
+                            <i class="ph-bold ph-caret-up text-sm"></i>
+                        </button>
+                        <button onclick="stepPrompter(1)" class="p-2.5 rounded-xl bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky border border-ifv-pastel/25" title="Avanzar líneas">
+                            <i class="ph-bold ph-caret-down text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Velocidad -->
+                    <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                        <button onclick="adjustSetting('speed', -0.5)" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky font-bold border border-ifv-pastel/20">-</button>
+                        <input id="hudSpeedSlider" type="range" min="0.5" max="10" step="0.5" value="2.5" oninput="updateSetting('speed', Number(this.value))" class="flex-1">
+                        <button onclick="adjustSetting('speed', 0.5)" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky font-bold border border-ifv-pastel/20">+</button>
+                        <span id="hudSpeedVal" class="text-xs font-bold text-ifv-sky w-10 text-right">2.5x</span>
+                    </div>
+
+                    <!-- Tamaño Letra -->
+                    <div class="flex items-center gap-1">
+                        <button onclick="adjustSetting('fontSize', -4)" class="px-2.5 py-2 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky text-xs font-bold border border-ifv-pastel/20">A-</button>
+                        <span id="hudFontVal" class="text-xs text-ifv-pastel w-8 text-center font-bold">46</span>
+                        <button onclick="adjustSetting('fontSize', 4)" class="px-2.5 py-2 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface text-ifv-sky text-xs font-bold border border-ifv-pastel/20">A+</button>
+                    </div>
+                </div>
+
+                <!-- Fila 1.5: Controles Directos de Márgenes Laterales Izquierdo y Derecho en Visor -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ifv-pastel/15 text-xs">
+                    <div class="flex items-center gap-2 flex-1 min-w-[140px]">
+                        <span class="text-[11px] text-ifv-pastel whitespace-nowrap">Izq <strong id="hudMarginLeftVal" class="text-ifv-sky">12%</strong></span>
+                        <input id="hudMarginLeftSlider" type="range" min="0" max="40" step="1" value="12" oninput="updateLateralMargin('left', Number(this.value))" class="flex-1">
+                    </div>
+
+                    <button id="hudMarginLockBtn" type="button" onclick="toggleMarginLock()" class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition" title="Simétricos o Izquierdo/Derecho independientes">
+                        <i id="hudMarginLockIcon" class="ph-bold ph-link text-xs"></i>
+                        <span id="hudMarginLockLabel">Simétricos</span>
+                    </button>
+
+                    <div class="flex items-center gap-2 flex-1 min-w-[140px]">
+                        <input id="hudMarginRightSlider" type="range" min="0" max="40" step="1" value="12" oninput="updateLateralMargin('right', Number(this.value))" class="flex-1">
+                        <span class="text-[11px] text-ifv-pastel whitespace-nowrap">Der <strong id="hudMarginRightVal" class="text-ifv-sky">12%</strong></span>
+                    </div>
+                </div>
+
+                <!-- Fila 2: Espejo X/Y + Guía + Sensibilidad Voz + Seguir Voz -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ifv-pastel/15">
+                    <div class="flex items-center gap-1.5">
+                        <button id="hudMirrorXBtn" onclick="toggleSetting('mirrorX')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition">
+                            <i class="ph-bold ph-flip-horizontal text-sm"></i>
+                            <span>Espejo X</span>
+                        </button>
+                        <button id="hudMirrorYBtn" onclick="toggleSetting('mirrorY')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition">
+                            <i class="ph-bold ph-flip-vertical text-sm"></i>
+                            <span>Espejo Y</span>
+                        </button>
+                        <button id="hudGuideBtn" onclick="toggleSetting('showGuide')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition" title="Mostrar u ocultar línea guía">
+                            <i class="ph-bold ph-eye text-sm"></i>
+                            <span class="hidden sm:inline">Guía</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <select id="hudVoiceTolerance" onchange="updateVoiceTolerance(this.value)" class="bg-ifv-navy/90 border border-ifv-pastel/25 rounded-xl px-2 py-1.5 text-xs text-ifv-pastel focus:outline-none">
+                            <option value="precise">Voz: Preciso</option>
+                            <option value="balanced" selected>Voz: Equilibrado</option>
+                            <option value="flexible">Voz: Flexible</option>
+                        </select>
+
+                        <button id="hudVoiceBtn" onclick="toggleVoiceMode()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-ifv-heading border transition">
+                            <i class="ph-fill ph-microphone text-sm"></i>
+                            <span>Seguir Voz</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: MODO MANDO REMOTO EN OTRO MÓVIL — LOGO OFICIAL FIJO IFV      -->
+    <!-- ===================================================================== -->
+    <div id="remoteControllerView" class="hidden fixed inset-0 z-50 ifv-studio-bg flex flex-col h-[100dvh] w-screen p-4 max-w-md mx-auto justify-between overflow-y-auto">
+        <!-- Cabecera del Mando con el Logo Oficial Exacto de Instituto Fisio Virtual -->
+        <div class="ifv-header flex items-center justify-between rounded-2xl px-4 py-3 shadow-lg">
+            <div class="flex items-center gap-3 select-none">
+                <svg class="h-7 w-auto shrink-0" viewBox="0 0 1000 336" aria-label="instituto fisio virtual">
+                    <use href="#ifv-official-logo"></use>
+                </svg>
+                <div class="pl-2.5 border-l border-ifv-pastel/25 leading-tight">
+                    <span class="text-[10px] uppercase tracking-wider text-ifv-pastel block">Mando Remoto</span>
+                    <span class="text-xs text-ifv-sky">Sala <strong id="remoteCtrlRoomLabel" class="font-bold tracking-wider">----</strong></span>
+                </div>
+            </div>
+            <button onclick="disconnectRemoteMode()" class="px-3 py-1.5 rounded-xl bg-ifv-navy/85 hover:bg-ifv-surface text-xs font-medium text-ifv-pastel hover:text-ifv-sky border border-ifv-pastel/25">
+                Salir
+            </button>
+        </div>
+
+        <!-- Botonera Táctil Ergonómica del Mando -->
+        <div class="flex flex-col gap-2.5 my-2.5">
+            <!-- Barra de Progreso en Tiempo Real -->
+            <div class="ifv-card rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-ifv-pastel font-medium">Progreso en pantalla</span>
+                    <span id="rcProgressLabel" class="font-bold text-ifv-sky">0%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-ifv-navy overflow-hidden">
+                    <div id="rcProgressBar" class="h-full bg-ifv-aqua transition-all duration-300" style="width: 0%;"></div>
+                </div>
+                <p id="rcScriptPreview" class="text-[11px] text-ifv-pastel/85 line-clamp-2 pt-0.5 leading-snug italic">
+                    Sincronizando con la pantalla...
+                </p>
+            </div>
+
+            <!-- Botón Gigante Play / Pausa -->
+            <button id="rcPlayBtn" onclick="sendRemoteCommand('play_pause')" class="w-full py-5 rounded-2xl bg-ifv-aqua active:bg-[#5485ae] text-ifv-sky font-ifv-heading text-xl flex items-center justify-center gap-3 shadow-xl border border-ifv-pastel/35 active:scale-[0.98] transition">
+                <i id="rcPlayIcon" class="ph-fill ph-play text-2xl"></i>
+                <span id="rcPlayText">REPRODUCIR</span>
+            </button>
+
+            <!-- Pad Avanzar / Retroceder Líneas -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="sendRemoteCommand('step_backward')" class="py-3.5 rounded-2xl ifv-panel active:bg-ifv-surface flex flex-col items-center justify-center gap-1 text-ifv-sky font-medium">
+                    <i class="ph-bold ph-arrow-up text-xl text-ifv-pastel"></i>
+                    <span class="text-xs">Retroceder líneas</span>
+                </button>
+                <button onclick="sendRemoteCommand('step_forward')" class="py-3.5 rounded-2xl ifv-panel active:bg-ifv-surface flex flex-col items-center justify-center gap-1 text-ifv-sky font-medium">
+                    <i class="ph-bold ph-arrow-down text-xl text-ifv-pastel"></i>
+                    <span class="text-xs">Avanzar líneas</span>
+                </button>
+            </div>
+
+            <!-- Control de Velocidad +/- -->
+            <div class="ifv-panel rounded-2xl p-3.5 space-y-2">
+                <div class="flex justify-between text-xs">
+                    <span class="text-ifv-pastel font-medium">Velocidad de lectura</span>
+                    <span id="rcSpeedLabel" class="font-bold text-ifv-sky">2.5x</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="remoteAdjust('speed', -0.5)" class="w-12 h-10 rounded-xl bg-ifv-navy/85 active:bg-ifv-aqua text-sm font-bold text-ifv-sky border border-ifv-pastel/20">-0.5</button>
+                    <input id="rcSpeedSlider" type="range" min="0.5" max="10" step="0.5" value="2.5" onchange="remoteSet('speed', Number(this.value))" class="flex-1">
+                    <button onclick="remoteAdjust('speed', 0.5)" class="w-12 h-10 rounded-xl bg-ifv-navy/85 active:bg-ifv-aqua text-sm font-bold text-ifv-sky border border-ifv-pastel/20">+0.5</button>
+                </div>
+            </div>
+
+            <!-- Control de Tamaño +/- -->
+            <div class="ifv-panel rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <span class="text-xs text-ifv-pastel block">Tamaño del texto</span>
+                    <span id="rcFontLabel" class="text-sm font-bold text-ifv-sky">46 px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="remoteAdjust('fontSize', -4)" class="px-4 py-2 rounded-xl bg-ifv-navy/85 active:bg-ifv-aqua font-bold text-sm text-ifv-sky border border-ifv-pastel/20">A-</button>
+                    <button onclick="remoteAdjust('fontSize', 4)" class="px-4 py-2 rounded-xl bg-ifv-navy/85 active:bg-ifv-aqua font-bold text-sm text-ifv-sky border border-ifv-pastel/20">A+</button>
+                </div>
+            </div>
+
+            <!-- Botones Espejo X, Seguir Voz, Fondo y Reiniciar -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="rcMirrorXBtn" onclick="remoteToggle('mirrorX')" class="py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5">
+                    <i class="ph-bold ph-flip-horizontal text-base"></i> Espejo X
+                </button>
+                <button id="rcVoiceBtn" onclick="sendRemoteCommand('toggle_voice')" class="py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5">
+                    <i class="ph-fill ph-microphone text-base"></i> Seguir Voz
+                </button>
+                <button onclick="sendRemoteCommand('toggle_visor_bg')" class="py-2.5 px-3 rounded-xl ifv-panel text-xs font-medium text-ifv-pastel flex items-center justify-center gap-1.5">
+                    <i class="ph-fill ph-circle-half text-base text-ifv-aqua"></i> Cristal / Navy
+                </button>
+                <button onclick="sendRemoteCommand('restart')" class="py-2.5 px-3 rounded-xl ifv-panel text-xs font-medium text-ifv-sky flex items-center justify-center gap-1.5">
+                    <i class="ph-bold ph-arrow-counter-clockwise text-base text-ifv-aqua"></i> Reiniciar
+                </button>
+            </div>
+
+            <!-- Sincronización Remota del Guion desde el Mando -->
+            <div class="ifv-panel rounded-2xl p-3">
+                <button onclick="toggleRemoteScriptEditor()" class="w-full flex items-center justify-between text-xs font-medium text-ifv-pastel hover:text-ifv-sky px-1">
+                    <span class="flex items-center gap-1.5"><i class="ph-bold ph-note-pencil text-ifv-aqua"></i> Editar guion remotamente</span>
+                    <i class="ph-bold ph-caret-down"></i>
+                </button>
+                <div id="rcScriptEditorBox" class="hidden mt-2.5 space-y-2">
+                    <textarea id="rcScriptTextarea" rows="4" class="w-full rounded-xl bg-ifv-navy/95 border border-ifv-pastel/25 p-2.5 text-xs text-ifv-sky focus:outline-none select-text font-ifv-script" placeholder="Escribe o corrige el guion de la pantalla..."></textarea>
+                    <button onclick="pushRemoteScriptToScreen()" class="w-full py-2 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky text-xs font-ifv-heading border border-ifv-pastel/30 transition">
+                        Actualizar guion en pantalla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CONFIGURADOR INTERACTIVO DE MANDO BLUETOOTH / PEDAL / TECLADO-->
+    <!-- ===================================================================== -->
+    <div id="btMapperModal" class="hidden fixed inset-0 z-[10000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="ifv-panel rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-4 max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base sm:text-lg font-ifv-heading text-ifv-sky flex items-center gap-2">
+                        <i class="ph-fill ph-game-controller text-ifv-aqua text-xl"></i>
+                        Configurador de Mando Bluetooth y Pedal
+                    </h3>
+                    <p class="text-xs text-ifv-pastel">Toca un botón físico de tu mando y asígnale la acción que prefieras</p>
+                </div>
+                <button onclick="closeModal('btMapperModal')" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface flex items-center justify-center text-ifv-pastel">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <!-- PASO 1: Detección interactiva -->
+            <div id="btCaptureZone" class="rounded-2xl border-2 border-dashed border-ifv-aqua/75 bg-ifv-navy/65 p-4 text-center space-y-2.5 transition">
+                <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-ifv-pastel">
+                    <span id="btListenDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>Paso 1 · Pulsa "Detectar botón" o presiona tu mando directamente</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button id="detectBtnTrigger" onclick="armButtonDetection()" class="px-3.5 py-2 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky text-xs font-ifv-heading border border-ifv-pastel/35 transition">
+                        <i class="ph-bold ph-broadcast mr-1"></i> Detectar botón
+                    </button>
+                    <div id="capturedKeyBadge" class="text-sm sm:text-base font-bold text-ifv-sky bg-ifv-surface/85 border border-ifv-pastel/30 rounded-xl py-2 px-4 inline-block min-w-[200px]">
+                        Esperando pulsación...
+                    </div>
+                </div>
+                <p id="capturedCurrentActionHint" class="text-xs text-ifv-pastel">
+                    Compatible con mandos de presentación, anillos TikTok, disparadores de volumen, pedales y Gamepads BT.
+                </p>
+            </div>
+
+            <!-- PASO 2: Elegir acción -->
+            <div id="actionPickerSection" class="opacity-50 pointer-events-none transition-opacity space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-ifv-sky">
+                        Paso 2 · Selecciona qué acción ejecutará ese botón
+                    </span>
+                    <span id="selectedKeyForAssign" class="text-xs text-ifv-pastel font-bold"></span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="actionCardsGrid"></div>
+            </div>
+
+            <!-- Líneas configurables de 1 a 8 líneas -->
+            <div class="flex flex-wrap items-center justify-between gap-2 ifv-card rounded-xl px-3.5 py-2.5">
+                <span class="text-xs text-ifv-pastel">Salto al pulsar Avanzar / Retroceder líneas:</span>
+                <div class="flex items-center gap-2">
+                    <input id="stepLinesRange" type="range" min="1" max="8" step="1" value="4" oninput="updateStepLines(Number(this.value))" class="w-24">
+                    <span id="stepLinesLabel" class="text-xs font-bold text-ifv-sky w-16 text-right">4 líneas</span>
+                </div>
+            </div>
+
+            <!-- Lista de asignaciones activas con destello verde en vivo -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-ifv-pastel">Asignaciones activas (parpadean en verde al probar)</span>
+                    <button onclick="resetDefaultMappings()" class="text-xs text-ifv-sky hover:underline font-medium">
+                        Restaurar por defecto
+                    </button>
+                </div>
+                <div id="mappingsListContainer" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: CONECTAR OTRO MÓVIL COMO MANDO EN TIEMPO REAL                -->
+    <!-- ===================================================================== -->
+    <div id="remoteModal" class="hidden fixed inset-0 z-[10000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="ifv-panel rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-ifv-heading text-ifv-sky flex items-center gap-2">
+                    <i class="ph-fill ph-devices text-ifv-aqua text-xl"></i>
+                    Conectar Otro Móvil · Mando IFV
+                </h3>
+                <button onclick="closeModal('remoteModal')" class="w-8 h-8 rounded-lg bg-ifv-navy/85 hover:bg-ifv-surface flex items-center justify-center text-ifv-pastel">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 bg-ifv-navy/90 rounded-xl border border-ifv-pastel/20">
+                <button id="tabHostBtn" onclick="switchRemoteTab('host')" class="py-2 rounded-lg text-xs font-ifv-heading bg-ifv-aqua text-ifv-sky transition">
+                    Pantalla Teleprompter
+                </button>
+                <button id="tabJoinBtn" onclick="switchRemoteTab('join')" class="py-2 rounded-lg text-xs font-ifv-heading text-ifv-pastel hover:text-ifv-sky transition">
+                    Soy el Mando
+                </button>
+            </div>
+
+            <!-- Pestaña 1: Pantalla Teleprompter -->
+            <div id="remoteHostPanel" class="space-y-3">
+                <div id="hostNotCreatedBox" class="text-center py-3 space-y-3">
+                    <p class="text-xs text-ifv-pastel leading-relaxed">Genera un código de sala de 4 caracteres y un QR para controlar este teleprompter desde un segundo móvil o tablet.</p>
+                    <button onclick="createRemoteRoom()" class="w-full py-3 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-sm shadow-lg border border-ifv-pastel/35 transition">
+                        Generar Código de Sala y QR
+                    </button>
+                </div>
+
+                <div id="hostActiveBox" class="hidden flex-col items-center text-center space-y-3 ifv-card rounded-xl p-4">
+                    <span class="text-[11px] uppercase tracking-wider text-ifv-pastel font-bold">Código de Sala Activo</span>
+                    <div id="generatedRoomCode" class="text-3xl font-bold tracking-[0.25em] text-ifv-sky bg-ifv-surface/85 px-5 py-2 rounded-xl border border-ifv-pastel/35 select-all">
+                        ----
+                    </div>
+                    <div id="qrCodeContainer" class="bg-white p-2.5 rounded-xl shadow-md mx-auto flex items-center justify-center"></div>
+                    <button onclick="copyShareLink()" class="px-3 py-1.5 rounded-lg bg-ifv-surface hover:bg-ifv-aqua text-xs text-ifv-sky border border-ifv-pastel/25 flex items-center gap-1.5 transition">
+                        <i class="ph-bold ph-copy"></i> Copiar enlace directo
+                    </button>
+                    <p class="text-[11px] text-ifv-pastel">Escanea el QR o abre esta app en el otro móvil, pulsa <strong>Otro Móvil &rarr; Soy el Mando</strong> e introduce el código.</p>
+                </div>
+            </div>
+
+            <!-- Pestaña 2: Soy el Mando -->
+            <div id="remoteJoinPanel" class="hidden space-y-3">
+                <label class="text-xs text-ifv-pastel font-medium block">Introduce el código de 4 caracteres de la Pantalla:</label>
+                <input id="joinRoomInput" type="text" maxlength="4" placeholder="IFV4" class="w-full text-center text-2xl font-bold uppercase tracking-[0.25em] py-3 rounded-xl bg-ifv-navy border border-ifv-pastel/30 text-ifv-sky focus:border-ifv-sky focus:outline-none select-text">
+                <button onclick="joinRemoteRoom()" class="w-full py-3 rounded-xl bg-ifv-aqua hover:bg-[#5485ae] text-ifv-sky font-ifv-heading text-sm border border-ifv-pastel/35 transition">
+                    Conectar como Mando Remoto
+                </button>
+            </div>
+
+            <div id="remoteStatusMsg" class="text-xs text-center text-ifv-pastel min-h-[18px]"></div>
+        </div>
+    </div>
+
+    <!-- Notificación Toast (Sin usar alert) -->
+    <div id="toastMsg" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-[10050] opacity-0 transition-opacity duration-300 px-4 py-2.5 rounded-xl bg-ifv-navy/95 border border-ifv-aqua text-ifv-sky text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2">
+        <i class="ph-fill ph-check-circle text-ifv-aqua text-base"></i>
+        <span id="toastText">Listo</span>
+    </div>
+
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN — INSTITUTO FISIO VIRTUAL (IFV)               -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        // ---------------------------------------------------------------------
+        // 1. PLANTILLAS EXCLUSIVAS DE INSTITUTO FISIO VIRTUAL (IFV)
+        // ---------------------------------------------------------------------
+        const IFV_TEMPLATES = {
+            pvsl: `[1. DESPEGUE]
+Si eres fisioterapeuta y sientes que tus ingresos y tu tiempo dependen al cien por cien de estar diez horas seguidas frente a la camilla, en los próximos tres minutos vas a descubrir cómo estructurar tu propio servicio de fisioterapia online sin perder rigor clínico.
+
+En Instituto Fisio Virtual llevamos años acompañando a fisioterapeutas a digitalizar su metodología asistencial con sistemas claros y reproducibles.
+
+[2. VUELO]
+El error más frecuente al intentar trabajar online es vender videollamadas sueltas improvisadas, en lugar de diseñar un programa clínico estructurado por fases de evolución y ejercicio terapéutico.
+
+Cuando organizas tu valoración, la progresión de cargas y el seguimiento semanal dentro de un método claro, el paciente entiende su proceso, multiplica su adherencia desde casa y obtiene resultados medibles.
+
+[PAUSA]
+Al mismo tiempo, tú liberas horas de consulta presencial y construyes una vía profesional escalable desde cualquier lugar.
+
+[3. ATERRIZAJE]
+Justo debajo de este vídeo tienes el acceso para agendar tu sesión de diagnóstico con el equipo docente de Instituto Fisio Virtual.
+
+Elige el día y la hora que mejor te encajen, analizaremos tu especialidad clínica actual y trazaremos paso a paso la hoja de ruta de tu programa online.`,
+
+            clase: `[MÓDULO CLÍNICO IFV]
+Bienvenidos a un nuevo módulo formativo de Instituto Fisio Virtual.
+
+En esta clase vamos a abordar cómo trasladar el razonamiento clínico y la entrevista inicial del paciente al entorno digital con total seguridad diagnóstica.
+
+[PAUSA]
+Antes de prescribir cualquier pauta de ejercicio terapéutico online, necesitamos evaluar tres pilares fundamentales: la historia funcional del dolor, la tolerancia actual a la carga mecánica y el cribado de banderas clínicas.
+
+A lo largo de los próximos minutos veremos cómo estructurar el formulario previo a la consulta, qué test funcionales autoguiados pedir en cámara y cómo pactar objetivos medibles semana a semana con el paciente.
+
+Vamos a comenzar revisando el primer caso clínico en pantalla.`,
+
+            reel: `[GANCHO]
+¿Sigues pensando que para ayudar a un paciente con dolor musculoesquelético necesitas tratarlo en camilla en todas las sesiones?
+
+[PROBLEMA]
+Muchos fisioterapeutas terminan agotados tras jornadas interminables porque limitan todo su valor clínico al tratamiento pasivo presencial, dejando fuera la educación activa y la progresión estructurada del ejercicio.
+
+[SOLUCIÓN Y CTA]
+En Instituto Fisio Virtual enseñamos a fisioterapeutas como tú a transformar su criterio clínico en programas de rehabilitación online de alto impacto y máxima adherencia.
+
+Comenta la palabra FISIO o entra en el enlace de nuestro perfil para descubrir cómo aplicarlo en tu especialidad.`
+        };
+
+        // ---------------------------------------------------------------------
+        // 2. ESTADO GLOBAL EN MEMORIA
+        // ---------------------------------------------------------------------
+        const state = {
+            script: IFV_TEMPLATES.pvsl,
+            visorBg: 'oled',              // 'oled' (#000000 Negro Cristal) | 'navy' (#0b1d33 Navy Estudio)
+            countdown: true,              // Cuenta atrás 3, 2, 1 opcional
+            inPrompter: false,
+            isFullscreenMode: false,      // Estado de vista a pantalla completa (nativo + embebido/iframe)
+            isPlaying: false,
+            speed: 2.5,
+            fontSize: 46,
+            marginLeft: 12,               // Margen lateral izquierdo 0% - 40%
+            marginRight: 12,              // Margen lateral derecho 0% - 40%
+            marginsLinked: true,          // true = simétricos, false = izquierdo y derecho independientes
+            readingWidth: 76,             // Ancho de columna de lectura 50% a 100%
+            guidePos: 34,                 // Altura línea guía 20% a 60%
+            showGuide: true,
+            mirrorX: false,
+            mirrorY: false,
+            scrollPercent: 0,
+            wakeLockActive: false,
+            // Seguimiento por Voz en Español
+            voiceMode: false,
+            voiceLang: 'es-ES',
+            voiceTolerance: 'balanced',   // 'precise' | 'balanced' | 'flexible'
+            currentWordIndex: 0,
+            voiceAnchorIndex: 0,
+            // Mando BT (salto configurable de 1 a 8 líneas)
+            stepLines: 4,
+            // Sincronización Otro Móvil
+            remoteRole: null,             // 'host' | 'controller' | null
+            roomCode: null,
+            shareUrl: '',
+            // Visibilidad de barra de herramientas (no se abre sola al usar el mando)
+            hudExpanded: true
+        };
+
+        // Acciones asignables para el Configurador Libre de Mando BT / Pedal / Teclado / Gamepad
+        const CONTROLLER_ACTIONS = [
+            { id: 'play_pause',      label: 'Pausar / Reproducir',       icon: 'ph-play-pause' },
+            { id: 'step_forward',    label: 'Avanzar líneas',            icon: 'ph-arrow-down' },
+            { id: 'step_backward',   label: 'Retroceder líneas',         icon: 'ph-arrow-up' },
+            { id: 'speed_up',        label: 'Subir velocidad (+)',       icon: 'ph-gauge' },
+            { id: 'speed_down',      label: 'Bajar velocidad (-)',       icon: 'ph-trend-down' },
+            { id: 'toggle_voice',    label: 'Activar / Pausar Seguir Voz', icon: 'ph-microphone' },
+            { id: 'toggle_mirror_x', label: 'Alternar Espejo X',         icon: 'ph-flip-horizontal' },
+            { id: 'restart',         label: 'Reiniciar al inicio',       icon: 'ph-arrow-counter-clockwise' }
+        ];
+
+        const DEFAULT_BUTTON_MAPPINGS = {
+            'KEY:Space':          { label: 'Tecla: Espacio',         action: 'play_pause' },
+            'KEY:Enter':          { label: 'Tecla: Enter / OK',      action: 'play_pause' },
+            'KEY:MediaPlayPause': { label: 'Mando: Play/Pause',      action: 'play_pause' },
+            'KEY:ArrowDown':      { label: 'Flecha Abajo',           action: 'step_forward' },
+            'KEY:PageDown':       { label: 'AvPág / Siguiente',      action: 'step_forward' },
+            'KEY:ArrowUp':        { label: 'Flecha Arriba',          action: 'step_backward' },
+            'KEY:PageUp':         { label: 'RePág / Anterior',       action: 'step_backward' },
+            'KEY:ArrowRight':     { label: 'Flecha Derecha',         action: 'speed_up' },
+            'KEY:ArrowLeft':      { label: 'Flecha Izquierda',       action: 'speed_down' },
+            'KEY:KeyV':           { label: 'Tecla: V',               action: 'toggle_voice' },
+            'KEY:KeyM':           { label: 'Tecla: M',               action: 'toggle_mirror_x' },
+            'KEY:KeyR':           { label: 'Tecla: R',               action: 'restart' },
+            'GP:BTN_0':           { label: 'Gamepad: Botón 0 (A)',   action: 'play_pause' },
+            'GP:BTN_1':           { label: 'Gamepad: Botón 1 (B)',   action: 'step_forward' },
+            'GP:BTN_2':           { label: 'Gamepad: Botón 2 (X)',   action: 'step_backward' },
+            'GP:BTN_3':           { label: 'Gamepad: Botón 3 (Y)',   action: 'toggle_voice' }
+        };
+
+        let buttonMappings = JSON.parse(JSON.stringify(DEFAULT_BUTTON_MAPPINGS));
+        let pendingCapturedInput = null;
+        let countdownInterval = null;
+
+        // Referencias DOM
+        const scriptInput = document.getElementById('scriptInput');
+        const prompterView = document.getElementById('prompterView');
+        const prompterScroller = document.getElementById('prompterScroller');
+        const prompterTextContainer = document.getElementById('prompterTextContainer');
+        const mirrorStage = document.getElementById('mirrorStage');
+        const eyeGuideBar = document.getElementById('eyeGuideBar');
+        const topSpacer = document.getElementById('topSpacer');
+
+        let smoothScrollY = 0;
+        let voiceTargetScrollY = 0;
+        let lastFrameTime = performance.now();
+        let hudHideTimer = null;
+        let wakeLockSentinel = null;
+        let scriptTokens = [];
+
+        const STOP_WORDS = new Set([
+            'de', 'la', 'que', 'el', 'en', 'y', 'a', 'los', 'se', 'del', 'las', 'un', 'por', 'con',
+            'no', 'una', 'su', 'para', 'es', 'al', 'lo', 'como', 'mas', 'o', 'pero', 'sus', 'le',
+            'ha', 'me', 'si', 'sin', 'mi', 'ya', 'muy', 'te', 'tu', 'ni', 'the', 'to', 'of', 'and', 'in', 'is'
+        ]);
+
+        // ---------------------------------------------------------------------
+        // 3. NOTIFICACIONES TOAST Y MÉTRICAS DEL EDITOR
+        // ---------------------------------------------------------------------
+        let toastTimer = null;
+        function showToast(text) {
+            const el = document.getElementById('toastMsg');
+            document.getElementById('toastText').textContent = text;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        function estimateWpmFromSpeed(spd) {
+            return Math.round(55 + spd * 34);
+        }
+
+        function getSpokenWordCount(rawText) {
+            const withoutCues = rawText.replace(/\[[^\]]*\]/g, ' ').trim();
+            return withoutCues ? withoutCues.split(/\s+/).length : 0;
+        }
+
+        function initEditor() {
+            scriptInput.value = state.script;
+            updateScriptStats();
+            scriptInput.addEventListener('input', () => {
+                state.script = scriptInput.value;
+                updateScriptStats();
+                saveSettings();
+                syncHostState();
+            });
+        }
+
+        function updateScriptStats() {
+            const count = getSpokenWordCount(state.script);
+            const wpm = estimateWpmFromSpeed(state.speed);
+            const totalSec = count > 0 ? Math.round((count / wpm) * 60) : 0;
+            const mins = Math.floor(totalSec / 60);
+            const secs = String(totalSec % 60).padStart(2, '0');
+            document.getElementById('wordCountStats').textContent = `${count} palabras · ~${mins}:${secs} min`;
+            const wpmBadge = document.getElementById('wpmEstimateBadge');
+            if (wpmBadge) wpmBadge.textContent = `~${wpm} PPM`;
+        }
+
+        window.loadTemplate = function(key) {
+            if (!IFV_TEMPLATES[key]) return;
+            state.script = IFV_TEMPLATES[key];
+            scriptInput.value = state.script;
+            updateScriptStats();
+            saveSettings();
+            syncHostState();
+            const labels = {
+                pvsl: 'Estructura PVSL (IFV) cargada',
+                clase: 'Clase / Módulo IFV cargado',
+                reel: 'Reel / Anuncio IFV cargado'
+            };
+            showToast(labels[key] || 'Plantilla IFV cargada');
+        };
+
+        window.clearScript = function() {
+            state.script = '';
+            scriptInput.value = '';
+            updateScriptStats();
+            saveSettings();
+            syncHostState();
+            scriptInput.focus();
+        };
+
+        window.updateReadingWidth = function(widthPct) {
+            const clampedWidth = Math.max(50, Math.min(100, widthPct));
+            state.readingWidth = clampedWidth;
+            const totalSideMargin = Math.max(0, Math.min(40, Math.round((100 - clampedWidth) / 2)));
+            state.marginLeft = totalSideMargin;
+            state.marginRight = totalSideMargin;
+            applyVisualSettings();
+            if (state.inPrompter && state.voiceMode) {
+                voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            }
+            saveSettings();
+            syncHostState();
+        };
+
+        window.updateLateralMargin = function(side, valuePct) {
+            const clamped = Math.max(0, Math.min(40, Math.round(valuePct)));
+            if (state.marginsLinked) {
+                state.marginLeft = clamped;
+                state.marginRight = clamped;
+            } else if (side === 'left') {
+                state.marginLeft = clamped;
+            } else {
+                state.marginRight = clamped;
+            }
+            const avgSide = (state.marginLeft + state.marginRight) / 2;
+            state.readingWidth = Math.max(50, Math.min(100, Math.round(100 - avgSide * 2)));
+            applyVisualSettings();
+            if (state.inPrompter && state.voiceMode) {
+                voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            }
+            saveSettings();
+            syncHostState();
+        };
+
+        window.toggleMarginLock = function() {
+            state.marginsLinked = !state.marginsLinked;
+            if (state.marginsLinked && state.marginLeft !== state.marginRight) {
+                const syncedVal = Math.max(0, Math.min(40, Math.round((state.marginLeft + state.marginRight) / 2)));
+                state.marginLeft = syncedVal;
+                state.marginRight = syncedVal;
+            }
+            applyVisualSettings();
+            saveSettings();
+            showToast(state.marginsLinked ? 'Márgenes laterales simétricos' : 'Márgenes izquierdo y derecho independientes');
+        };
+
+        window.resetLateralMargins = function() {
+            state.marginLeft = 12;
+            state.marginRight = 12;
+            state.readingWidth = 76;
+            applyVisualSettings();
+            if (state.inPrompter && state.voiceMode) {
+                voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            }
+            saveSettings();
+            syncHostState();
+            showToast('Márgenes laterales restaurados (12% / 12%)');
+        };
+
+        // ---------------------------------------------------------------------
+        // 4. TOKENIZACIÓN DEL GUION (IGNORANDO INDICACIONES ENTRE CORCHETES)
+        // ---------------------------------------------------------------------
+        function normalizeToken(word) {
+            return word
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9ñ]/gi, '');
+        }
+
+        function renderPrompterScript() {
+            prompterTextContainer.innerHTML = '';
+            scriptTokens = [];
+            state.currentWordIndex = 0;
+            state.voiceAnchorIndex = 0;
+
+            const text = state.script.trim() || 'Escribe o selecciona una plantilla de Instituto Fisio Virtual para comenzar.';
+            const lines = text.split(/\n/);
+            let idx = 0;
+            let lineNumber = 1;
+
+            lines.forEach((line) => {
+                if (!line.trim()) {
+                    const spacer = document.createElement('div');
+                    spacer.className = 'h-[0.62em]';
+                    prompterTextContainer.appendChild(spacer);
+                    return;
+                }
+
+                const p = document.createElement('p');
+                p.className = 'mb-[0.45em]';
+                const currentLineNumber = lineNumber++;
+
+                // Conservar bloques entre corchetes como indicaciones visuales no habladas
+                const segments = line.trim().match(/\[[^\]]+\]|\S+/g) || [];
+
+                segments.forEach((seg, sPos) => {
+                    const isBracketCue = seg.startsWith('[') && seg.endsWith(']');
+                    const span = document.createElement('span');
+
+                    if (isBracketCue) {
+                        span.className = 'tp-word word-cue';
+                        span.textContent = seg;
+                        p.appendChild(span);
+                    } else {
+                        const norm = normalizeToken(seg);
+                        span.className = 'tp-word';
+                        span.dataset.index = idx;
+                        span.textContent = seg;
+
+                        const capturedIndex = idx;
+                        span.addEventListener('click', (ev) => {
+                            ev.stopPropagation();
+                            anchorToWord(capturedIndex, true);
+                            showToast(`Marcador movido a: "${seg}" (Línea ${currentLineNumber})`);
+                        });
+
+                        p.appendChild(span);
+
+                        scriptTokens.push({
+                            index: idx,
+                            lineNumber: currentLineNumber,
+                            raw: seg,
+                            norm: norm,
+                            isStopWord: norm.length <= 2 || STOP_WORDS.has(norm),
+                            el: span
+                        });
+                        idx++;
+                    }
+
+                    if (sPos < segments.length - 1) {
+                        p.appendChild(document.createTextNode(' '));
+                    }
+                });
+
+                prompterTextContainer.appendChild(p);
+            });
+
+            applyVisualSettings();
+            updateWordVisualStates();
+            updateVoiceProgressBadge();
+        }
+
+        function computeScrollYForWord(wordIndex) {
+            const token = scriptTokens[wordIndex];
+            if (!token || !token.el) return 0;
+
+            const scrollerRect = prompterScroller.getBoundingClientRect();
+            const wordRect = token.el.getBoundingClientRect();
+            const guidePxFromTop = scrollerRect.height * (state.guidePos / 100);
+
+            const wordAbsoluteTop = (wordRect.top - scrollerRect.top) + prompterScroller.scrollTop;
+            const target = wordAbsoluteTop - guidePxFromTop + (wordRect.height * 0.45);
+            return Math.max(0, target);
+        }
+
+        function resetSpeechBufferForAnchor() {
+            segmentConsumedCounts = {};
+            lastTranscriptSnapshot = '';
+        }
+
+        function anchorToWord(wordIndex, immediate = false) {
+            if (!scriptTokens.length) return;
+            const clamped = Math.max(0, Math.min(scriptTokens.length - 1, wordIndex));
+            state.currentWordIndex = clamped;
+            state.voiceAnchorIndex = clamped;
+            resetSpeechBufferForAnchor();
+
+            updateWordVisualStates();
+            updateVoiceProgressBadge();
+
+            const targetY = computeScrollYForWord(clamped);
+            voiceTargetScrollY = targetY;
+
+            if (immediate) {
+                smoothScrollY = targetY;
+                prompterScroller.scrollTop = targetY;
+            }
+        }
+
+        function updateWordVisualStates() {
+            const activeIdx = state.currentWordIndex;
+            const anchorIdx = state.voiceAnchorIndex;
+            const showVoiceProgress = state.voiceMode;
+
+            for (let i = 0; i < scriptTokens.length; i++) {
+                const el = scriptTokens[i].el;
+                if (showVoiceProgress) {
+                    if (i < activeIdx) {
+                        el.className = 'tp-word word-spoken';
+                    } else if (i === activeIdx) {
+                        el.className = 'tp-word word-active';
+                    } else {
+                        el.className = 'tp-word word-next';
+                    }
+                } else if (i === anchorIdx) {
+                    el.className = 'tp-word word-anchor';
+                } else {
+                    el.className = 'tp-word';
+                }
+            }
+        }
+
+        function updateVoiceProgressBadge() {
+            const badge = document.getElementById('voiceWordProgress');
+            const anchorBadge = document.getElementById('voiceAnchorBadge');
+            const total = scriptTokens.length;
+            const activeIdx = Math.max(0, Math.min(total - 1, state.currentWordIndex));
+            const curr = total > 0 ? Math.min(total, activeIdx + 1) : 0;
+
+            if (badge) {
+                badge.textContent = `${curr}/${total}`;
+            }
+
+            if (anchorBadge) {
+                if (!total) {
+                    anchorBadge.textContent = 'Ancla: inicio';
+                } else {
+                    const tok = scriptTokens[activeIdx];
+                    const cleanSnippet = tok ? tok.raw.replace(/^\[|\]$/g, '') : '';
+                    anchorBadge.textContent = `L${tok ? tok.lineNumber : 1}: "${cleanSnippet}"`;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. MOTOR DE RECONOCIMIENTO DE VOZ EN TIEMPO REAL (N-GRAMAS + ANTI-SALTO)
+        // ---------------------------------------------------------------------
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let segmentConsumedCounts = {};
+        let lastTranscriptSnapshot = '';
+
+        function similarityScore(spoken, target) {
+            if (!spoken || !target) return 0;
+            if (spoken === target) return 1.0;
+            if (spoken.length >= 4 && target.length >= 5 && target.startsWith(spoken)) return 0.86;
+            if (target.length >= 4 && spoken.length >= 5 && spoken.startsWith(target)) return 0.84;
+            if (spoken.length <= 3 || target.length <= 3) return 0;
+
+            const maxLen = Math.max(spoken.length, target.length);
+            if (Math.abs(spoken.length - target.length) > 3) return 0;
+            const dist = levenshtein(spoken, target);
+            return Math.max(0, 1 - dist / maxLen);
+        }
+
+        function levenshtein(a, b) {
+            const m = a.length, n = b.length;
+            const dp = new Array(n + 1);
+            for (let j = 0; j <= n; j++) dp[j] = j;
+            for (let i = 1; i <= m; i++) {
+                let prev = dp[0];
+                dp[0] = i;
+                for (let j = 1; j <= n; j++) {
+                    const temp = dp[j];
+                    dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+                    prev = temp;
+                }
+            }
+            return dp[n];
+        }
+
+        function getToleranceParams() {
+            if (state.voiceTolerance === 'precise') return { minSim: 0.82, maxAhead: 12, acceptThreshold: 1.15 };
+            if (state.voiceTolerance === 'flexible') return { minSim: 0.68, maxAhead: 22, acceptThreshold: 0.78 };
+            return { minSim: 0.74, maxAhead: 18, acceptThreshold: 0.90 };
+        }
+
+        function processSpokenStream(allSegmentTokens, newStartIdx) {
+            if (!scriptTokens.length || !allSegmentTokens.length) return;
+            const { minSim, maxAhead, acceptThreshold } = getToleranceParams();
+            const startCursor = Math.max(0, newStartIdx);
+
+            for (let t = startCursor; t < allSegmentTokens.length; t++) {
+                const w0 = allSegmentTokens[t];
+                const wPrev1 = t >= 1 ? allSegmentTokens[t - 1] : null;
+                const wPrev2 = t >= 2 ? allSegmentTokens[t - 2] : null;
+                if (!w0) continue;
+
+                const curIdx = state.currentWordIndex;
+                // Ventana asimétrica: -3 palabras atrás a +18 palabras hacia delante
+                const winStart = Math.max(0, curIdx - 3);
+                const winEnd = Math.min(scriptTokens.length - 1, curIdx + maxAhead);
+
+                let bestCandidateIdx = -1;
+                let bestTotalScore = 0;
+
+                for (let cand = winStart; cand <= winEnd; cand++) {
+                    const candToken = scriptTokens[cand];
+                    if (!candToken.norm) continue;
+                    const sim0 = similarityScore(w0, candToken.norm);
+                    if (sim0 < minSim) continue;
+
+                    const jump = cand - curIdx;
+                    let score = sim0;
+                    let matchedSequenceCount = 1;
+
+                    // Secuencia de 2 palabras (Bigrama) dentro de la ventana actual
+                    if (wPrev1 && cand > winStart) {
+                        const sPrevDirect = cand >= 1 ? similarityScore(wPrev1, scriptTokens[cand - 1].norm) : 0;
+                        const sPrevSkip1  = cand >= winStart + 2 ? similarityScore(wPrev1, scriptTokens[cand - 2].norm) * 0.92 : 0;
+                        const bestPrev1 = Math.max(sPrevDirect, sPrevSkip1);
+                        if (bestPrev1 >= minSim) {
+                            score += bestPrev1 * 1.25;
+                            matchedSequenceCount++;
+                        }
+                    }
+
+                    // Secuencia de 3 palabras (Trigrama) dentro de la ventana actual
+                    if (wPrev2 && matchedSequenceCount >= 2 && cand > winStart + 1) {
+                        const sPrev2A = cand >= 2 ? similarityScore(wPrev2, scriptTokens[cand - 2].norm) : 0;
+                        const sPrev2B = cand >= winStart + 3 ? similarityScore(wPrev2, scriptTokens[cand - 3].norm) * 0.9 : 0;
+                        const bestPrev2 = Math.max(sPrev2A, sPrev2B);
+                        if (bestPrev2 >= minSim) {
+                            score += bestPrev2 * 1.1;
+                            matchedSequenceCount++;
+                        }
+                    }
+
+                    // Filtro anti-saltos para palabras cortas frecuentes ("de", "la", "que", "y", "en")
+                    if (candToken.isStopWord && matchedSequenceCount === 1 && jump > 2) continue;
+                    if (jump > 5 && matchedSequenceCount === 1 && candToken.norm.length < 6) continue;
+
+                    if (jump >= 0 && jump <= 2) score += 0.28;
+                    else if (jump > 2) score -= jump * 0.04;
+                    else if (jump < 0) score -= 0.25;
+
+                    if (score > bestTotalScore) {
+                        bestTotalScore = score;
+                        bestCandidateIdx = cand;
+                    }
+                }
+
+                if (bestCandidateIdx !== -1 && bestTotalScore >= acceptThreshold) {
+                    const nextActive = Math.min(scriptTokens.length - 1, bestCandidateIdx + 1);
+                    if (nextActive !== state.currentWordIndex) {
+                        state.currentWordIndex = nextActive;
+                        state.voiceAnchorIndex = nextActive;
+                        updateWordVisualStates();
+                        updateVoiceProgressBadge();
+                        voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+                    }
+                }
+            }
+        }
+
+        function startSpeechEngine() {
+            if (!SpeechRecognitionAPI) {
+                showToast('Tu navegador no soporta reconocimiento de voz (usa Chrome, Edge o Safari).');
+                state.voiceMode = false;
+                applyVisualSettings();
+                return;
+            }
+
+            stopSpeechEngine();
+            resetSpeechBufferForAnchor();
+
+            try {
+                recognition = new SpeechRecognitionAPI();
+                recognition.lang = state.voiceLang;
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    const heardEl = document.getElementById('voiceHeardText');
+                    if (heardEl) heardEl.textContent = 'Micrófono activo · habla a tu ritmo...';
+                };
+
+                recognition.onresult = (event) => {
+                    let latestDisplay = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript || '';
+                        latestDisplay = transcript.trim();
+
+                        const cleanWords = latestDisplay.split(/\s+/).map(normalizeToken).filter(Boolean);
+                        let alreadyConsumed = segmentConsumedCounts[i] || 0;
+
+                        // Si el motor reinició o recortó el búfer de este segmento tras un re-anclaje, reiniciar contador de segmento
+                        if (cleanWords.length < alreadyConsumed) {
+                            alreadyConsumed = 0;
+                        }
+
+                        if (cleanWords.length > alreadyConsumed) {
+                            processSpokenStream(cleanWords, alreadyConsumed);
+                            segmentConsumedCounts[i] = cleanWords.length;
+                        } else if (cleanWords.length > 0 && event.results[i].isFinal) {
+                            processSpokenStream(cleanWords, Math.max(0, cleanWords.length - 2));
+                            segmentConsumedCounts[i] = cleanWords.length;
+                        }
+                    }
+
+                    if (latestDisplay) {
+                        lastTranscriptSnapshot = latestDisplay;
+                        const snippet = latestDisplay.split(/\s+/).slice(-5).join(' ');
+                        const heardEl = document.getElementById('voiceHeardText');
+                        if (heardEl) heardEl.textContent = `Oído: "${snippet}"`;
+                    }
+                };
+
+                recognition.onerror = (ev) => {
+                    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                        showToast('Permiso de micrófono denegado');
+                        state.voiceMode = false;
+                        applyVisualSettings();
+                    }
+                };
+
+                recognition.onend = () => {
+                    if (state.inPrompter && state.voiceMode) {
+                        resetSpeechBufferForAnchor();
+                        setTimeout(() => {
+                            if (state.inPrompter && state.voiceMode) {
+                                try { recognition.start(); } catch (e) {}
+                            }
+                        }, 80);
+                    }
+                };
+
+                recognition.start();
+            } catch (err) {
+                showToast('No se pudo iniciar el micrófono');
+            }
+        }
+
+        function stopSpeechEngine() {
+            if (recognition) {
+                recognition.onend = null;
+                try { recognition.stop(); } catch (e) {}
+                recognition = null;
+            }
+            resetSpeechBufferForAnchor();
+        }
+
+        window.toggleVoiceMode = function() {
+            if (!SpeechRecognitionAPI) {
+                showToast('Usa Chrome, Edge o Safari para Seguir Voz');
+                return;
+            }
+            state.voiceMode = !state.voiceMode;
+
+            if (state.voiceMode) {
+                clearCountdown();
+                state.isPlaying = false;
+                if (state.inPrompter) {
+                    syncNearestWordToCurrentScroll();
+                    voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+                    smoothScrollY = prompterScroller.scrollTop;
+                    updateWordVisualStates();
+                    startSpeechEngine();
+                    requestWakeLock();
+                } else {
+                    showToast('Seguir Voz activado · pulsa Iniciar Pantalla Completa');
+                }
+            } else {
+                stopSpeechEngine();
+                // Mantener el marcador en la palabra actual para que quede visible y listo si se reactiva
+                state.voiceAnchorIndex = state.currentWordIndex;
+                updateWordVisualStates();
+                updateVoiceProgressBadge();
+            }
+
+            applyVisualSettings();
+            syncHostState();
+        };
+
+        window.startWithVoiceFullscreen = async function() {
+            state.voiceMode = true;
+            state.isPlaying = false;
+            await enterPrompter(true);
+        };
+
+        function syncNearestWordToCurrentScroll() {
+            if (!scriptTokens.length) return;
+            const scrollerRect = prompterScroller.getBoundingClientRect();
+            const guideY = scrollerRect.top + scrollerRect.height * (state.guidePos / 100);
+
+            let closestIdx = 0;
+            let minDiff = Infinity;
+            for (let i = 0; i < scriptTokens.length; i++) {
+                const r = scriptTokens[i].el.getBoundingClientRect();
+                const diff = Math.abs(r.top - guideY);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestIdx = i;
+                }
+            }
+            state.currentWordIndex = closestIdx;
+            state.voiceAnchorIndex = closestIdx;
+            resetSpeechBufferForAnchor();
+            updateVoiceProgressBadge();
+        }
+
+        window.updateVoiceLang = function(lang) {
+            state.voiceLang = lang;
+            if (state.voiceMode && state.inPrompter) startSpeechEngine();
+        };
+
+        window.updateVoiceTolerance = function(val) {
+            state.voiceTolerance = val;
+            document.getElementById('voiceToleranceSelect').value = val;
+            document.getElementById('hudVoiceTolerance').value = val;
+        };
+
+        // ---------------------------------------------------------------------
+        // 6. BUCLE DE ANIMACIÓN 60 FPS + CUENTA ATRÁS 3, 2, 1
+        // ---------------------------------------------------------------------
+        function clearCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            document.getElementById('countdownOverlay').classList.add('hidden');
+        }
+
+        function startPlaybackWithOptionalCountdown() {
+            clearCountdown();
+            if (state.countdown && prompterScroller.scrollTop < 40) {
+                const overlay = document.getElementById('countdownOverlay');
+                const numEl = document.getElementById('countdownNumber');
+                let c = 3;
+                numEl.textContent = c;
+                overlay.classList.remove('hidden');
+
+                countdownInterval = setInterval(() => {
+                    c--;
+                    if (c > 0) {
+                        numEl.textContent = c;
+                    } else {
+                        clearCountdown();
+                        state.isPlaying = true;
+                        smoothScrollY = prompterScroller.scrollTop;
+                        requestWakeLock();
+                        applyVisualSettings();
+                        showHudTemporarily();
+                        syncHostState();
+                    }
+                }, 820);
+            } else {
+                state.isPlaying = true;
+                smoothScrollY = prompterScroller.scrollTop;
+                requestWakeLock();
+                applyVisualSettings();
+                showHudTemporarily();
+                syncHostState();
+            }
+        }
+
+        function mainAnimationLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (state.inPrompter) {
+                if (state.voiceMode) {
+                    const lerpFactor = 1 - Math.pow(1 - 0.16, dt * 60);
+                    const diff = voiceTargetScrollY - smoothScrollY;
+                    if (Math.abs(diff) > 0.4) {
+                        smoothScrollY += diff * lerpFactor;
+                        prompterScroller.scrollTop = smoothScrollY;
+                    }
+                } else if (state.isPlaying) {
+                    const pxPerSec = state.speed * (state.fontSize * 0.72);
+                    smoothScrollY += pxPerSec * dt;
+                    prompterScroller.scrollTop = smoothScrollY;
+
+                    const maxScroll = prompterScroller.scrollHeight - prompterScroller.clientHeight;
+                    if (smoothScrollY >= maxScroll - 2) {
+                        state.isPlaying = false;
+                        applyVisualSettings();
+                        syncHostState();
+                    }
+                }
+            }
+
+            pollGamepadsLoop();
+            requestAnimationFrame(mainAnimationLoop);
+        }
+
+        let lastProgressSync = 0;
+        prompterScroller.addEventListener('scroll', () => {
+            if (!state.isPlaying && !state.voiceMode) {
+                smoothScrollY = prompterScroller.scrollTop;
+            }
+            const maxScroll = Math.max(1, prompterScroller.scrollHeight - prompterScroller.clientHeight);
+            const ratio = Math.min(1, Math.max(0, prompterScroller.scrollTop / maxScroll));
+            const pct = Math.round(ratio * 100);
+            state.scrollPercent = pct;
+
+            const totalWords = getSpokenWordCount(state.script);
+            const wpm = estimateWpmFromSpeed(state.speed);
+            const remSec = Math.max(0, Math.round(((totalWords * (1 - ratio)) / wpm) * 60));
+            const rMin = Math.floor(remSec / 60);
+            const rSec = String(remSec % 60).padStart(2, '0');
+
+            document.getElementById('progressIndicator').textContent = `${pct}% · -${rMin}:${rSec}`;
+
+            const now = Date.now();
+            if (state.remoteRole === 'host' && now - lastProgressSync > 900) {
+                lastProgressSync = now;
+                syncHostState();
+            }
+        }, { passive: true });
+
+        // ---------------------------------------------------------------------
+        // 7. CONFIGURADOR LIBRE DE MANDO BLUETOOTH / TECLADO / PEDAL / GAMEPAD
+        // ---------------------------------------------------------------------
+        function executeControllerAction(actionId) {
+            if (!actionId) return;
+            switch (actionId) {
+                case 'play_pause':
+                    if (state.voiceMode && state.inPrompter) {
+                        toggleVoiceMode();
+                        showToast('Seguimiento de voz en pausa');
+                    } else {
+                        togglePlay();
+                    }
+                    break;
+                case 'step_forward':
+                    stepPrompter(1);
+                    break;
+                case 'step_backward':
+                    stepPrompter(-1);
+                    break;
+                case 'speed_up':
+                    adjustSetting('speed', 0.5);
+                    showToast(`Velocidad: ${state.speed.toFixed(1)}x`);
+                    break;
+                case 'speed_down':
+                    adjustSetting('speed', -0.5);
+                    showToast(`Velocidad: ${state.speed.toFixed(1)}x`);
+                    break;
+                case 'restart':
+                    resetScroll();
+                    showToast('Guion al inicio');
+                    break;
+                case 'toggle_voice':
+                    toggleVoiceMode();
+                    break;
+                case 'toggle_mirror_x':
+                    toggleSetting('mirrorX');
+                    showToast(state.mirrorX ? 'Espejo X activado' : 'Espejo X desactivado');
+                    break;
+                case 'toggle_visor_bg':
+                    toggleVisorBackground();
+                    break;
+            }
+        }
+
+        window.stepPrompter = function(direction) {
+            const lines = state.stepLines || 4;
+            const wordSteps = lines * 4;
+
+            if (state.voiceMode && scriptTokens.length > 0) {
+                const nextWordIdx = Math.max(0, Math.min(scriptTokens.length - 1, state.currentWordIndex + (direction * wordSteps)));
+                anchorToWord(nextWordIdx, false);
+            } else {
+                const pixelJump = direction * (state.fontSize * 1.48 * lines);
+                const maxScroll = Math.max(0, prompterScroller.scrollHeight - prompterScroller.clientHeight);
+                smoothScrollY = Math.max(0, Math.min(maxScroll, prompterScroller.scrollTop + pixelJump));
+                prompterScroller.scrollTop = smoothScrollY;
+                syncNearestWordToCurrentScroll();
+                updateWordVisualStates();
+            }
+            // Intencionalmente no se llama a showHudTemporarily() al mover con el mando para no abrir la barra mientras grabas
+        };
+
+        window.updateStepLines = function(lines) {
+            state.stepLines = Math.max(1, Math.min(8, lines));
+            document.getElementById('stepLinesRange').value = state.stepLines;
+            document.getElementById('stepLinesLabel').textContent = `${state.stepLines} ${state.stepLines === 1 ? 'línea' : 'líneas'}`;
+            saveSettings();
+        };
+
+        window.armButtonDetection = function() {
+            const badge = document.getElementById('capturedKeyBadge');
+            badge.textContent = 'Escuchando... pulsa tu botón';
+            badge.className = 'text-sm sm:text-base font-bold text-emerald-200 bg-emerald-900/50 border border-emerald-400 rounded-xl py-2 px-4 inline-block min-w-[200px] animate-pulse';
+            document.getElementById('detectBtnTrigger').blur();
+        };
+
+        window.togglePlay = function() {
+            if (!state.inPrompter) enterPrompter(false);
+            if (state.voiceMode) {
+                state.voiceMode = false;
+                stopSpeechEngine();
+                updateWordVisualStates();
+            }
+
+            if (state.isPlaying || countdownInterval) {
+                clearCountdown();
+                state.isPlaying = false;
+                applyVisualSettings();
+                showHudTemporarily();
+                syncHostState();
+            } else {
+                startPlaybackWithOptionalCountdown();
+            }
+        };
+
+        window.resetScroll = function() {
+            clearCountdown();
+            state.isPlaying = false;
+            state.currentWordIndex = 0;
+            state.voiceAnchorIndex = 0;
+            state.scrollPercent = 0;
+            smoothScrollY = 0;
+            voiceTargetScrollY = 0;
+            resetSpeechBufferForAnchor();
+            prompterScroller.scrollTop = 0;
+            updateWordVisualStates();
+            updateVoiceProgressBadge();
+            applyVisualSettings();
+            showHudTemporarily();
+            syncHostState();
+        };
+
+        function formatFriendlyKeyLabel(e) {
+            const code = e.code || '';
+            const key = e.key || '';
+            const map = {
+                'Space': 'Espacio',
+                'Enter': 'Enter / OK',
+                'ArrowUp': 'Flecha Arriba',
+                'ArrowDown': 'Flecha Abajo',
+                'ArrowLeft': 'Flecha Izquierda',
+                'ArrowRight': 'Flecha Derecha',
+                'PageUp': 'RePág / Arriba',
+                'PageDown': 'AvPág / Abajo',
+                'AudioVolumeUp': 'Volumen + (Mando BT)',
+                'AudioVolumeDown': 'Volumen - (Mando BT)',
+                'MediaPlayPause': 'Multimedia Play/Pausa',
+                'MediaTrackNext': 'Multimedia Siguiente',
+                'MediaTrackPrevious': 'Multimedia Anterior'
+            };
+            if (map[code]) return `Botón: ${map[code]}`;
+            if (map[key]) return `Botón: ${map[key]}`;
+            if (code.startsWith('Key')) return `Tecla: ${code.replace('Key', '')}`;
+            return `Botón: ${code || key}`;
+        }
+
+        function renderActionPickerCards() {
+            const grid = document.getElementById('actionCardsGrid');
+            grid.innerHTML = '';
+            CONTROLLER_ACTIONS.forEach((act) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.actionId = act.id;
+                btn.onclick = () => assignCapturedButtonToAction(act.id);
+                btn.className = 'action-card-btn flex items-center gap-2 p-2.5 rounded-xl border border-ifv-pastel/20 bg-ifv-navy/85 hover:bg-ifv-aqua/45 hover:border-ifv-sky/60 text-left transition active:scale-95';
+                btn.innerHTML = `
+                    <i class="ph-fill ${act.icon} text-base text-ifv-aqua shrink-0"></i>
+                    <span class="text-xs font-medium text-ifv-sky leading-tight">${act.label}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleInputCapturedInModal(inputId, friendlyLabel) {
+            pendingCapturedInput = { id: inputId, label: friendlyLabel };
+
+            const badge = document.getElementById('capturedKeyBadge');
+            badge.textContent = friendlyLabel;
+            badge.className = 'text-sm sm:text-base font-bold text-ifv-sky bg-ifv-aqua/55 border border-ifv-sky rounded-xl py-2 px-4 inline-block min-w-[200px] shadow-lg';
+
+            const existing = buttonMappings[inputId];
+            const currentActObj = existing ? CONTROLLER_ACTIONS.find(a => a.id === existing.action) : null;
+            document.getElementById('capturedCurrentActionHint').textContent = currentActObj
+                ? `Asignado actualmente a: "${currentActObj.label}". Toca otra tarjeta abajo para cambiarlo.`
+                : 'Botón detectado. Selecciona en el Paso 2 qué acción quieres asignarle:';
+
+            const picker = document.getElementById('actionPickerSection');
+            picker.classList.remove('opacity-50', 'pointer-events-none');
+            document.getElementById('selectedKeyForAssign').textContent = friendlyLabel;
+
+            document.querySelectorAll('.action-card-btn').forEach((card) => {
+                const isCurrent = existing && card.dataset.actionId === existing.action;
+                card.classList.toggle('border-ifv-sky', Boolean(isCurrent));
+                card.classList.toggle('bg-ifv-aqua/55', Boolean(isCurrent));
+            });
+
+            flashMappingRow(inputId);
+        }
+
+        function assignCapturedButtonToAction(actionId) {
+            if (!pendingCapturedInput) return;
+            buttonMappings[pendingCapturedInput.id] = {
+                label: pendingCapturedInput.label,
+                action: actionId
+            };
+            const actObj = CONTROLLER_ACTIONS.find(a => a.id === actionId);
+            document.getElementById('capturedCurrentActionHint').textContent =
+                `Guardado: "${pendingCapturedInput.label}" → ${actObj ? actObj.label : actionId}`;
+
+            renderMappingsList();
+            flashMappingRow(pendingCapturedInput.id);
+            saveSettings();
+            showToast(`Asignado a: ${actObj ? actObj.label : actionId}`);
+        }
+
+        function renderMappingsList() {
+            const container = document.getElementById('mappingsListContainer');
+            container.innerHTML = '';
+            const entries = Object.entries(buttonMappings);
+            if (!entries.length) {
+                container.innerHTML = '<p class="text-xs text-ifv-pastel text-center py-3">Sin asignaciones. Pulsa "Detectar botón" arriba.</p>';
+                return;
+            }
+
+            entries.forEach(([inputId, cfg]) => {
+                const row = document.createElement('div');
+                row.id = `maprow_${inputId.replace(/[^a-zA-Z0-9_]/g, '_')}`;
+                row.className = 'flex items-center justify-between gap-2 ifv-card rounded-xl px-3 py-2 transition';
+
+                const optionsHtml = CONTROLLER_ACTIONS.map(a =>
+                    `<option value="${a.id}" class="bg-ifv-navy text-ifv-sky" ${a.id === cfg.action ? 'selected' : ''}>${a.label}</option>`
+                ).join('');
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                        <span class="text-xs font-bold text-ifv-sky truncate">${cfg.label}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <select data-input-id="${inputId}" class="mapping-select bg-ifv-surface/85 border border-ifv-pastel/25 rounded-lg px-2 py-1 text-xs text-ifv-sky font-medium focus:outline-none">
+                            ${optionsHtml}
+                        </select>
+                        <button type="button" data-del-id="${inputId}" class="mapping-del-btn w-7 h-7 rounded-lg bg-ifv-navy/85 hover:bg-red-950/75 text-ifv-pastel hover:text-red-200 flex items-center justify-center border border-ifv-pastel/15 transition" title="Borrar asignación">
+                            <i class="ph-bold ph-trash text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            container.querySelectorAll('.mapping-select').forEach((sel) => {
+                sel.addEventListener('change', (e) => {
+                    const id = e.target.dataset.inputId;
+                    if (buttonMappings[id]) {
+                        buttonMappings[id].action = e.target.value;
+                        saveSettings();
+                        showToast('Acción actualizada');
+                    }
+                });
+            });
+
+            container.querySelectorAll('.mapping-del-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    delete buttonMappings[btn.dataset.delId];
+                    renderMappingsList();
+                    saveSettings();
+                });
+            });
+        }
+
+        function flashMappingRow(inputId) {
+            const row = document.getElementById(`maprow_${inputId.replace(/[^a-zA-Z0-9_]/g, '_')}`);
+            if (row) {
+                row.classList.remove('mapping-flash');
+                void row.offsetWidth;
+                row.classList.add('mapping-flash');
+                row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        window.resetDefaultMappings = function() {
+            buttonMappings = JSON.parse(JSON.stringify(DEFAULT_BUTTON_MAPPINGS));
+            renderMappingsList();
+            saveSettings();
+            showToast('Asignaciones por defecto restauradas');
+        };
+
+        document.addEventListener('keydown', (e) => {
+            const btModalOpen = !document.getElementById('btMapperModal').classList.contains('hidden');
+            const rawId = `KEY:${e.code || e.key}`;
+
+            if (btModalOpen) {
+                if (e.key === 'Escape') {
+                    closeModal('btMapperModal');
+                    return;
+                }
+                e.preventDefault();
+                handleInputCapturedInModal(rawId, formatFriendlyKeyLabel(e));
+                return;
+            }
+
+            const activeTag = document.activeElement?.tagName;
+            if (activeTag === 'TEXTAREA' || (activeTag === 'INPUT' && document.activeElement.type === 'text')) {
+                return;
+            }
+
+            if (e.key === 'Escape' && state.inPrompter) {
+                exitPrompter();
+                return;
+            }
+
+            const mapped = buttonMappings[rawId] || buttonMappings[`KEY:${e.key}`];
+            if (mapped) {
+                e.preventDefault();
+                flashMappingRow(rawId);
+                executeControllerAction(mapped.action);
+            }
+        });
+
+        const prevGamepadButtons = {};
+        function pollGamepadsLoop() {
+            if (!navigator.getGamepads) return;
+            const pads = navigator.getGamepads();
+            const btModalOpen = !document.getElementById('btMapperModal').classList.contains('hidden');
+
+            for (let p = 0; p < pads.length; p++) {
+                const gp = pads[p];
+                if (!gp) continue;
+                gp.buttons.forEach((btn, bIdx) => {
+                    const stateKey = `${p}_${bIdx}`;
+                    const isPressed = Boolean(btn?.pressed);
+                    const wasPressed = Boolean(prevGamepadButtons[stateKey]);
+
+                    if (isPressed && !wasPressed) {
+                        const inputId = `GP:BTN_${bIdx}`;
+                        if (btModalOpen) {
+                            handleInputCapturedInModal(inputId, `Gamepad: Botón ${bIdx}`);
+                        } else if (buttonMappings[inputId]) {
+                            flashMappingRow(inputId);
+                            executeControllerAction(buttonMappings[inputId].action);
+                        }
+                    }
+                    prevGamepadButtons[stateKey] = isPressed;
+                });
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. PANTALLA COMPLETA (GITHUB PAGES & GOOGLE SITES) + WAKE LOCK + HUD
+        // ---------------------------------------------------------------------
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    if (!wakeLockSentinel) {
+                        wakeLockSentinel = await navigator.wakeLock.request('screen');
+                        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+                    }
+                    state.wakeLockActive = true;
+                } catch (e) {
+                    state.wakeLockActive = false;
+                }
+            }
+        }
+
+        function releaseWakeLock() {
+            if (wakeLockSentinel) {
+                wakeLockSentinel.release().catch(() => {});
+                wakeLockSentinel = null;
+            }
+            state.wakeLockActive = false;
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            if (state.remoteRole === 'controller' || (state.inPrompter && (state.isPlaying || state.voiceMode))) {
+                requestWakeLock();
+            }
+        });
+
+        function isEmbeddedInIframe() {
+            try {
+                return window.self !== window.top;
+            } catch (e) {
+                return true;
+            }
+        }
+
+        function setFullscreenViewState(active) {
+            state.isFullscreenMode = Boolean(active);
+            document.body.classList.toggle('is-viewing-fullscreen', state.isFullscreenMode);
+            if (state.isFullscreenMode) {
+                document.getElementById('editorView').classList.add('hidden');
+                prompterView.classList.remove('hidden');
+            }
+            updateFsIcon();
+            syncHudVisibility();
+        }
+
+        async function requestContainerFullscreen() {
+            // Toda la página y no solo el visor: así los modales y avisos también se ven en pantalla completa
+            const targetEl = document.documentElement;
+            const reqFs = targetEl.requestFullscreen || targetEl.webkitRequestFullscreen || targetEl.msRequestFullscreen;
+            if (!reqFs) return false;
+
+            try {
+                const promise = reqFs.call(targetEl, { navigationUI: 'hide' });
+                if (promise && typeof promise.then === 'function') {
+                    await promise;
+                }
+                return true;
+            } catch (e) {
+                // En iframes de Google Sites sin allow="fullscreen" o en navegadores restrictivos,
+                // la clase body.is-viewing-fullscreen + #prompterView fixed inset-0 cubre el 100% del viewport.
+                return false;
+            }
+        }
+
+        async function exitContainerFullscreen() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+            if (!isFs) return;
+            const exitFs = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (!exitFs) return;
+            try {
+                const promise = exitFs.call(document);
+                if (promise && typeof promise.then === 'function') {
+                    await promise;
+                }
+            } catch (e) {}
+        }
+
+        window.toggleNativeFullscreen = async function() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+            if (!isFs && !state.isFullscreenMode) {
+                setFullscreenViewState(true);
+                await requestContainerFullscreen();
+                if (isEmbeddedInIframe() && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+                    showToast('Pantalla completa de visor activa en Google Sites');
+                }
+            } else {
+                await exitContainerFullscreen();
+                setFullscreenViewState(false);
+            }
+        };
+
+        function updateFsIcon() {
+            const isFs = Boolean(
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.msFullscreenElement ||
+                state.isFullscreenMode
+            );
+            const icon = document.getElementById('fsIcon');
+            if (icon) icon.className = isFs ? 'ph-bold ph-corners-in text-base' : 'ph-bold ph-corners-out text-base';
+        }
+
+        function handleFullscreenChangeEvent() {
+            const nativeFsActive = Boolean(
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.msFullscreenElement
+            );
+
+            if (nativeFsActive) {
+                if (!state.inPrompter) {
+                    state.script = scriptInput.value;
+                    state.inPrompter = true;
+                    renderPrompterScript();
+                }
+                setFullscreenViewState(true);
+                requestWakeLock();
+            } else if (state.isFullscreenMode && !isEmbeddedInIframe()) {
+                // Al salir del modo nativo de pantalla completa en escritorio/móvil (p. ej. con Escape),
+                // restauramos el editor y el encabezado principal.
+                exitPrompter();
+            } else {
+                updateFsIcon();
+            }
+        }
+
+        document.addEventListener('fullscreenchange', handleFullscreenChangeEvent);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChangeEvent);
+        document.addEventListener('msfullscreenchange', handleFullscreenChangeEvent);
+
+        window.toggleVisorBackground = function() {
+            state.visorBg = state.visorBg === 'oled' ? 'navy' : 'oled';
+            applyVisualSettings();
+            saveSettings();
+            syncHostState();
+            showToast(state.visorBg === 'oled' ? 'Fondo: Negro Cristal (#000000)' : 'Fondo: Navy Estudio (#0b1d33)');
+        };
+
+        window.enterPrompter = async function(goFullscreen = false) {
+            state.script = scriptInput.value;
+            state.inPrompter = true;
+
+            document.getElementById('editorView').classList.add('hidden');
+            prompterView.classList.remove('hidden');
+            setFullscreenViewState(Boolean(goFullscreen));
+
+            renderPrompterScript();
+            smoothScrollY = 0;
+            voiceTargetScrollY = 0;
+            prompterScroller.scrollTop = 0;
+
+            await requestWakeLock();
+
+            if (goFullscreen) {
+                await requestContainerFullscreen();
+            }
+
+            if (state.voiceMode) {
+                state.isPlaying = false;
+                state.hudExpanded = false;
+                anchorToWord(0, true);
+                startSpeechEngine();
+            } else if (goFullscreen) {
+                state.hudExpanded = false;
+                startPlaybackWithOptionalCountdown();
+            } else {
+                state.hudExpanded = true;
+            }
+
+            applyVisualSettings();
+            syncHudVisibility();
+            syncHostState();
+        };
+
+        window.exitPrompter = async function() {
+            clearCountdown();
+            clearTimeout(hudHideTimer);
+            state.inPrompter = false;
+            state.isPlaying = false;
+            state.hudExpanded = true;
+            stopSpeechEngine();
+            releaseWakeLock();
+
+            await exitContainerFullscreen();
+            setFullscreenViewState(false);
+
+            prompterView.classList.add('hidden');
+            document.getElementById('editorView').classList.remove('hidden');
+            applyVisualSettings();
+            syncHudVisibility();
+            syncHostState();
+        };
+
+        function syncHudVisibility() {
+            const topHud = document.getElementById('topHud');
+            const bottomHud = document.getElementById('bottomHud');
+            const toggleBtn = document.getElementById('hudExpandToggleBtn');
+            const toggleIcon = document.getElementById('hudExpandIcon');
+            const toggleLabel = document.getElementById('hudExpandLabel');
+
+            if (!state.inPrompter) {
+                topHud.classList.add('hud-hidden');
+                bottomHud.classList.add('hud-hidden');
+                if (toggleBtn) toggleBtn.classList.add('hidden');
+                return;
+            }
+
+            if (toggleBtn) toggleBtn.classList.remove('hidden');
+
+            if (state.hudExpanded) {
+                topHud.classList.remove('hud-hidden');
+                bottomHud.classList.remove('hud-hidden');
+                if (toggleIcon) toggleIcon.className = 'ph-bold ph-caret-down text-sm text-ifv-sky';
+                if (toggleLabel) toggleLabel.textContent = 'Ocultar';
+            } else {
+                topHud.classList.add('hud-hidden');
+                bottomHud.classList.add('hud-hidden');
+                if (toggleIcon) toggleIcon.className = 'ph-bold ph-sliders-horizontal text-sm text-ifv-aqua';
+                if (toggleLabel) toggleLabel.textContent = 'Controles';
+            }
+        }
+
+        window.toggleHudManual = function() {
+            clearTimeout(hudHideTimer);
+            state.hudExpanded = !state.hudExpanded;
+            syncHudVisibility();
+        };
+
+        function showHudTemporarily() {
+            state.hudExpanded = true;
+            syncHudVisibility();
+
+            clearTimeout(hudHideTimer);
+            if (state.inPrompter && (state.isPlaying || state.voiceMode)) {
+                hudHideTimer = setTimeout(() => {
+                    if (state.inPrompter && (state.isPlaying || state.voiceMode)) {
+                        state.hudExpanded = false;
+                        syncHudVisibility();
+                    }
+                }, 3000);
+            }
+        }
+
+        prompterView.addEventListener('click', (e) => {
+            if (e.target.closest('#topHud') || e.target.closest('#bottomHud') || e.target.closest('#hudExpandToggleBtn') || e.target.closest('.tp-word')) return;
+            if (state.hudExpanded && (state.isPlaying || state.voiceMode)) {
+                clearTimeout(hudHideTimer);
+                state.hudExpanded = false;
+                syncHudVisibility();
+            }
+        });
+
+        // ---------------------------------------------------------------------
+        // 9. ACTUALIZACIÓN REACTIVA DE INTERFAZ IFV
+        // ---------------------------------------------------------------------
+        function applyVisualSettings() {
+            // Fondo del visor (Negro Cristal #000000 vs Navy Estudio #0b1d33)
+            prompterView.classList.toggle('visor-bg-oled', state.visorBg === 'oled');
+            prompterView.classList.toggle('visor-bg-navy', state.visorBg === 'navy');
+            document.getElementById('hudBgLabel').textContent = state.visorBg === 'oled' ? 'Negro Cristal' : 'Navy Estudio';
+            styleIfvToggle('bgOledBtn', state.visorBg === 'oled');
+            styleIfvToggle('bgNavyBtn', state.visorBg === 'navy');
+
+            // Cuenta atrás
+            const cdBtn = document.getElementById('cfgCountdownBtn');
+            cdBtn.textContent = state.countdown ? 'Activada' : 'Desactivada';
+            styleIfvToggle('cfgCountdownBtn', state.countdown);
+            // Tamaño y márgenes laterales izquierdo/derecho (0% - 40%) en tiempo real
+            const leftPct = Math.max(0, Math.min(40, Number(state.marginLeft ?? 12)));
+            const rightPct = Math.max(0, Math.min(40, Number(state.marginRight ?? 12)));
+            prompterTextContainer.style.fontSize = `${state.fontSize}px`;
+            prompterTextContainer.style.paddingLeft = `${leftPct}%`;
+            prompterTextContainer.style.paddingRight = `${rightPct}%`;
+
+            // Línea guía
+            eyeGuideBar.style.display = state.showGuide ? 'flex' : 'none';
+            eyeGuideBar.style.top = `${state.guidePos}%`;
+            topSpacer.style.height = `${state.guidePos}vh`;
+
+            // Espejo físico independiente (solo invierte #mirrorStage, el HUD y el logo quedan derechos)
+            mirrorStage.classList.remove('mirror-none', 'mirror-x', 'mirror-y', 'mirror-xy');
+            if (state.mirrorX && state.mirrorY) mirrorStage.classList.add('mirror-xy');
+            else if (state.mirrorX) mirrorStage.classList.add('mirror-x');
+            else if (state.mirrorY) mirrorStage.classList.add('mirror-y');
+            else mirrorStage.classList.add('mirror-none');
+
+            // Indicadores numéricos y PPM
+            const wpm = estimateWpmFromSpeed(state.speed);
+            const speedShort = `${state.speed.toFixed(1)}x`;
+            document.getElementById('cfgSpeedVal').textContent = `${speedShort} · ~${wpm} PPM`;
+            document.getElementById('cfgSpeedSlider').value = state.speed;
+            document.getElementById('hudSpeedVal').textContent = speedShort;
+            document.getElementById('hudSpeedSlider').value = state.speed;
+            updateScriptStats();
+
+            document.getElementById('cfgFontVal').textContent = `${state.fontSize} px`;
+            document.getElementById('cfgFontSlider').value = state.fontSize;
+            document.getElementById('hudFontVal').textContent = state.fontSize;
+
+            document.getElementById('cfgWidthVal').textContent = `${state.readingWidth}%`;
+            document.getElementById('cfgWidthSlider').value = state.readingWidth;
+
+            document.getElementById('cfgMarginLeftVal').textContent = `${leftPct}%`;
+            document.getElementById('cfgMarginLeftSlider').value = leftPct;
+            document.getElementById('cfgMarginRightVal').textContent = `${rightPct}%`;
+            document.getElementById('cfgMarginRightSlider').value = rightPct;
+
+            document.getElementById('hudMarginLeftVal').textContent = `${leftPct}%`;
+            document.getElementById('hudMarginLeftSlider').value = leftPct;
+            document.getElementById('hudMarginRightVal').textContent = `${rightPct}%`;
+            document.getElementById('hudMarginRightSlider').value = rightPct;
+
+            const lockLabel = state.marginsLinked ? 'Simétricos' : 'Independientes';
+            const lockIconClass = state.marginsLinked ? 'ph-bold ph-link text-xs' : 'ph-bold ph-link-break text-xs';
+            document.getElementById('cfgMarginLockLabel').textContent = lockLabel;
+            document.getElementById('hudMarginLockLabel').textContent = lockLabel;
+            document.getElementById('cfgMarginLockIcon').className = lockIconClass;
+            document.getElementById('hudMarginLockIcon').className = lockIconClass;
+            styleIfvToggle('cfgMarginLockBtn', state.marginsLinked);
+            styleIfvToggle('hudMarginLockBtn', state.marginsLinked);
+
+            document.getElementById('cfgGuideVal').textContent = `${state.guidePos}%`;
+            document.getElementById('cfgGuideSlider').value = state.guidePos;
+
+            styleIfvToggle('cfgMirrorXBtn', state.mirrorX);
+            styleIfvToggle('hudMirrorXBtn', state.mirrorX);
+            styleIfvToggle('cfgMirrorYBtn', state.mirrorY);
+            styleIfvToggle('hudMirrorYBtn', state.mirrorY);
+            styleIfvToggle('hudGuideBtn', state.showGuide);
+
+            document.getElementById('cfgVoiceBtn').textContent = state.voiceMode ? 'Activo' : 'Desactivado';
+            styleIfvToggle('cfgVoiceBtn', state.voiceMode);
+            styleIfvToggle('hudVoiceBtn', state.voiceMode);
+
+            const voiceBanner = document.getElementById('voiceLiveBanner');
+            const showVoiceBanner = state.inPrompter && state.voiceMode;
+            voiceBanner.classList.toggle('hidden', !showVoiceBanner);
+            voiceBanner.classList.toggle('flex', showVoiceBanner);
+
+            const playIcon = document.getElementById('playPauseIcon');
+            const playLabel = document.getElementById('playPauseLabel');
+            if (state.isPlaying) {
+                playIcon.className = 'ph-fill ph-pause text-base';
+                playLabel.textContent = 'PAUSA';
+            } else {
+                playIcon.className = 'ph-fill ph-play text-base';
+                playLabel.textContent = 'PLAY';
+            }
+        }
+
+        function styleIfvToggle(id, isActive) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.classList.remove(
+                'border-ifv-pastel/20', 'bg-ifv-navy/85', 'text-ifv-pastel',
+                'border-ifv-sky/75', 'bg-ifv-aqua', 'text-ifv-sky', 'shadow-md'
+            );
+            if (isActive) {
+                btn.classList.add('border-ifv-sky/75', 'bg-ifv-aqua', 'text-ifv-sky', 'shadow-md');
+            } else {
+                btn.classList.add('border-ifv-pastel/20', 'bg-ifv-navy/85', 'text-ifv-pastel');
+            }
+        }
+
+        window.updateSetting = function(key, val) {
+            state[key] = val;
+            applyVisualSettings();
+            if ((key === 'fontSize' || key === 'guidePos') && state.inPrompter && state.voiceMode) {
+                voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            }
+            if (key === 'visorBg' || key === 'countdown') saveSettings();
+            syncHostState();
+        };
+
+        window.adjustSetting = function(key, delta) {
+            if (key === 'speed') {
+                state.speed = Math.max(0.5, Math.min(10, Math.round((state.speed + delta) * 10) / 10));
+            } else if (key === 'fontSize') {
+                state.fontSize = Math.max(24, Math.min(96, state.fontSize + delta));
+            }
+            updateSetting(key, state[key]);
+        };
+
+        window.toggleSetting = function(key) {
+            state[key] = !state[key];
+            applyVisualSettings();
+            if (key === 'countdown') saveSettings();
+            syncHostState();
+        };
+
+        window.openModal = function(id) { document.getElementById(id).classList.remove('hidden'); };
+        window.closeModal = function(id) { document.getElementById(id).classList.add('hidden'); };
+
+        window.switchRemoteTab = function(tab) {
+            const isHost = tab === 'host';
+            document.getElementById('remoteHostPanel').classList.toggle('hidden', !isHost);
+            document.getElementById('remoteJoinPanel').classList.toggle('hidden', isHost);
+            document.getElementById('tabHostBtn').className = isHost
+                ? 'py-2 rounded-lg text-xs font-ifv-heading bg-ifv-aqua text-ifv-sky transition'
+                : 'py-2 rounded-lg text-xs font-ifv-heading text-ifv-pastel hover:text-ifv-sky transition';
+            document.getElementById('tabJoinBtn').className = !isHost
+                ? 'py-2 rounded-lg text-xs font-ifv-heading bg-ifv-aqua text-ifv-sky transition'
+                : 'py-2 rounded-lg text-xs font-ifv-heading text-ifv-pastel hover:text-ifv-sky transition';
+        };
+
+        window.copyShareLink = function() {
+            if (!state.shareUrl) return;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = state.shareUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Enlace de sala copiado');
+            } catch (e) {
+                showToast(`Sala: ${state.roomCode}`);
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        // ---------------------------------------------------------------------
+        // 10. GUARDADO EN ESTE NAVEGADOR Y MANDO REMOTO EN OTRO MÓVIL
+        // ---------------------------------------------------------------------
+        const STORAGE_KEY = 'ifv_teleprompter_prefs';
+
+        function loadSettings() {
+            let d = null;
+            try { d = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+            if (!d || typeof d !== 'object') return;
+
+            if (d.visorBg === 'oled' || d.visorBg === 'navy') state.visorBg = d.visorBg;
+            if (typeof d.countdown === 'boolean') state.countdown = d.countdown;
+            if (typeof d.marginLeft === 'number') state.marginLeft = Math.max(0, Math.min(40, d.marginLeft));
+            if (typeof d.marginRight === 'number') state.marginRight = Math.max(0, Math.min(40, d.marginRight));
+            if (typeof d.marginsLinked === 'boolean') state.marginsLinked = d.marginsLinked;
+            if (typeof d.readingWidth === 'number') state.readingWidth = Math.max(50, Math.min(100, d.readingWidth));
+            if (typeof d.script === 'string' && d.script.trim().length > 0) {
+                state.script = d.script;
+                scriptInput.value = d.script;
+            }
+            if (d.mappings && typeof d.mappings === 'object') {
+                buttonMappings = d.mappings;
+                renderMappingsList();
+            }
+            if (typeof d.stepLines === 'number') updateStepLines(d.stepLines);
+            applyVisualSettings();
+        }
+
+        let savePrefTimer = null;
+        function writeSettings() {
+            clearTimeout(savePrefTimer);
+            savePrefTimer = null;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    visorBg: state.visorBg,
+                    countdown: state.countdown,
+                    marginLeft: state.marginLeft,
+                    marginRight: state.marginRight,
+                    marginsLinked: state.marginsLinked,
+                    readingWidth: state.readingWidth,
+                    script: state.script,
+                    mappings: buttonMappings,
+                    stepLines: state.stepLines
+                }));
+            } catch (e) {}
+        }
+        function saveSettings() {
+            clearTimeout(savePrefTimer);
+            savePrefTimer = setTimeout(writeSettings, 350);
+        }
+        // Si se cierra la pestaña justo después de escribir, no se pierde el último cambio
+        window.addEventListener('pagehide', () => { if (savePrefTimer) writeSettings(); });
+
+        // --- Conexión directa entre los dos dispositivos (WebRTC con PeerJS, sin cuentas ni base de datos) ---
+        const PEER_LIB_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+        const ROOM_PREFIX = 'ifv-teleprompter-';
+        const REMOTE_FIELDS = {
+            speed:    (v) => typeof v === 'number' && isFinite(v) ? Math.max(0.5, Math.min(10, v)) : undefined,
+            fontSize: (v) => typeof v === 'number' && isFinite(v) ? Math.max(24, Math.min(96, v)) : undefined,
+            mirrorX:  (v) => typeof v === 'boolean' ? v : undefined,
+            mirrorY:  (v) => typeof v === 'boolean' ? v : undefined,
+            script:   (v) => typeof v === 'string' ? v : undefined
+        };
+
+        let peer = null;
+        let peerLibPromise = null;
+        const controllerConns = new Set();   // Pantalla: mandos conectados
+        let hostConn = null;                 // Mando: conexión con la pantalla
+        let lastScriptSent = null;
+        let reconnectTimer = null;
+
+        function loadPeerLib() {
+            if (window.Peer) return Promise.resolve();
+            if (!peerLibPromise) {
+                peerLibPromise = new Promise((resolve, reject) => {
+                    const tag = document.createElement('script');
+                    tag.src = PEER_LIB_URL;
+                    tag.onload = resolve;
+                    tag.onerror = () => { peerLibPromise = null; tag.remove(); reject(new Error('peerjs')); };
+                    document.head.appendChild(tag);
+                });
+            }
+            return peerLibPromise;
+        }
+
+        function newPeer(id) {
+            return id ? new window.Peer(id) : new window.Peer();
+        }
+
+        function closePeer() {
+            clearTimeout(reconnectTimer);
+            controllerConns.clear();
+            hostConn = null;
+            if (peer) {
+                const old = peer;
+                peer = null;
+                old.destroy();
+            }
+        }
+
+        // Al cerrar la página, avisar al otro dispositivo en vez de dejarlo esperando
+        window.addEventListener('pagehide', closePeer);
+
+        function setRemoteStatus(text) {
+            document.getElementById('remoteStatusMsg').textContent = text;
+        }
+
+        function generateIfvRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let out = '';
+            for (let i = 0; i < 4; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+            return out;
+        }
+
+        window.createRemoteRoom = async function() {
+            if (peer) return;
+            setRemoteStatus('Generando sala IFV...');
+            try {
+                await loadPeerLib();
+            } catch (e) {
+                setRemoteStatus('No se pudo crear la sala. Revisa tu conexión a internet.');
+                return;
+            }
+            if (!peer) openHostRoom(generateIfvRoomCode());
+        };
+
+        function openHostRoom(code) {
+            const p = newPeer(ROOM_PREFIX + code);
+            peer = p;
+
+            p.on('open', () => {
+                if (peer !== p) return;
+                setRemoteStatus('Sala activa y escuchando al mando remoto.');
+                if (state.roomCode !== code) showHostRoom(code);
+            });
+
+            p.on('connection', (conn) => {
+                conn.on('open', () => {
+                    controllerConns.add(conn);
+                    conn.send({ ...getHostState(), script: state.script });
+                    showToast('Mando conectado');
+                });
+                conn.on('data', handleControllerMessage);
+                conn.on('close', () => controllerConns.delete(conn));
+                conn.on('error', () => controllerConns.delete(conn));
+            });
+
+            p.on('disconnected', () => {
+                if (peer !== p || p.destroyed) return;
+                setRemoteStatus('Reconectando con la sala...');
+                setTimeout(() => {
+                    if (peer === p && !p.destroyed && p.disconnected) p.reconnect();
+                }, 2000);
+            });
+
+            p.on('error', (err) => {
+                if (peer !== p) return;
+                if (err.type === 'unavailable-id' && state.roomCode !== code) {
+                    closePeer();
+                    openHostRoom(generateIfvRoomCode());
+                } else if (!state.roomCode) {
+                    closePeer();
+                    setRemoteStatus('No se pudo crear la sala. Revisa tu conexión a internet.');
+                }
+            });
+        }
+
+        function showHostRoom(code) {
+            state.remoteRole = 'host';
+            state.roomCode = code;
+            state.shareUrl = `${window.location.href.split(/[?#]/)[0]}?room=${code}`;
+            lastScriptSent = state.script;
+
+            document.getElementById('hostNotCreatedBox').classList.add('hidden');
+            document.getElementById('hostActiveBox').classList.remove('hidden');
+            document.getElementById('hostActiveBox').classList.add('flex');
+            document.getElementById('generatedRoomCode').textContent = code;
+
+            document.getElementById('remoteBadgeHeader').classList.remove('hidden');
+            document.getElementById('remoteBadgeHeader').classList.add('inline-flex');
+            document.getElementById('headerRoomCode').textContent = code;
+
+            const qrBox = document.getElementById('qrCodeContainer');
+            qrBox.innerHTML = '';
+            if (typeof qrcode !== 'undefined') {
+                const qr = qrcode(0, 'M');
+                qr.addData(state.shareUrl);
+                qr.make();
+                qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+            }
+        }
+
+        function getHostState() {
+            return {
+                isPlaying: state.isPlaying,
+                speed: state.speed,
+                fontSize: state.fontSize,
+                mirrorX: state.mirrorX,
+                mirrorY: state.mirrorY,
+                voiceMode: state.voiceMode,
+                scrollPercent: state.scrollPercent,
+                scriptSnippet: state.script.slice(0, 260)
+            };
+        }
+
+        function handleControllerMessage(msg) {
+            if (state.remoteRole !== 'host' || !msg) return;
+
+            if (msg.type === 'command') {
+                if (!state.inPrompter && msg.action === 'play_pause') enterPrompter(false);
+                // Ejecutar acción de mando sin desplegar automáticamente la barra de herramientas
+                executeControllerAction(msg.action);
+                syncHostState();
+                return;
+            }
+
+            if (msg.type === 'set' && Object.hasOwn(REMOTE_FIELDS, msg.field)) {
+                const value = REMOTE_FIELDS[msg.field](msg.value);
+                if (value === undefined) return;
+                if (msg.field === 'script') {
+                    if (value === state.script) return;
+                    state.script = value;
+                    scriptInput.value = value;
+                    updateScriptStats();
+                    saveSettings();
+                    if (state.inPrompter) renderPrompterScript();
+                    showToast('Guion actualizado desde el mando remoto');
+                    syncHostState();
+                } else {
+                    updateSetting(msg.field, value);
+                }
+            }
+        }
+
+        let syncTimer = null;
+        function syncHostState() {
+            if (state.remoteRole !== 'host') return;
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => {
+                const payload = getHostState();
+                // El guion solo viaja cuando cambia, para no pisar lo que se esté escribiendo en el mando
+                if (state.script !== lastScriptSent) {
+                    payload.script = state.script;
+                    lastScriptSent = state.script;
+                }
+                controllerConns.forEach((conn) => { if (conn.open) conn.send(payload); });
+            }, 160);
+        }
+
+        let remoteMirroredState = {
+            script: '',
+            speed: 2.5,
+            fontSize: 46,
+            mirrorX: false,
+            mirrorY: false,
+            isPlaying: false,
+            voiceMode: false,
+            scrollPercent: 0,
+            scriptSnippet: ''
+        };
+
+        window.joinRemoteRoom = async function(forcedCode) {
+            const code = (forcedCode || document.getElementById('joinRoomInput').value || '').trim().toUpperCase();
+            if (code.length !== 4) {
+                setRemoteStatus('Introduce los 4 caracteres del código de sala.');
+                return;
+            }
+            if (state.remoteRole === 'host') {
+                setRemoteStatus('Este dispositivo ya es la pantalla. Abre la app en el otro móvil.');
+                return;
+            }
+            setRemoteStatus('Conectando...');
+            try {
+                await loadPeerLib();
+            } catch (e) {
+                setRemoteStatus('No se pudo conectar. Revisa tu conexión a internet.');
+                return;
+            }
+            connectToHost(code);
+        };
+
+        function connectToHost(code) {
+            closePeer();
+            const p = newPeer();
+            peer = p;
+            const joined = () => state.remoteRole === 'controller';
+
+            const fail = (text) => {
+                if (peer !== p) return;
+                clearTimeout(openTimeout);
+                closePeer();
+                if (joined()) {
+                    setRemoteLinkLost();
+                    reconnectTimer = setTimeout(() => { if (joined()) connectToHost(code); }, 2500);
+                } else {
+                    setRemoteStatus(text);
+                }
+            };
+            const openTimeout = setTimeout(() => {
+                fail('No se pudo conectar. Pon los dos dispositivos en la misma wifi y vuelve a intentarlo.');
+            }, 15000);
+
+            p.on('open', () => {
+                if (peer !== p || hostConn) return;
+                const conn = p.connect(ROOM_PREFIX + code, { reliable: true });
+                hostConn = conn;
+                conn.on('open', () => {
+                    if (peer !== p) return;
+                    clearTimeout(openTimeout);
+                    const firstTime = !joined();
+                    state.remoteRole = 'controller';
+                    state.roomCode = code;
+                    if (firstTime) showControllerView(code);
+                    showToast(`Mando conectado a sala ${code}`);
+                });
+                conn.on('data', (data) => {
+                    if (peer !== p || !data || typeof data !== 'object') return;
+                    remoteMirroredState = { ...remoteMirroredState, ...data };
+                    if (typeof data.script === 'string') {
+                        document.getElementById('rcScriptTextarea').value = data.script;
+                    }
+                    refreshRemoteControllerUI();
+                });
+                conn.on('close', () => fail('La sala se ha cerrado.'));
+            });
+
+            p.on('error', (err) => {
+                if (err.type === 'peer-unavailable') fail(`No existe ninguna sala con el código ${code}.`);
+                else if (!(hostConn && hostConn.open)) fail('Error al conectar con la sala.');
+            });
+        }
+
+        function showControllerView(code) {
+            closeModal('remoteModal');
+            setRemoteStatus('');
+            document.getElementById('editorView').classList.add('hidden');
+            prompterView.classList.add('hidden');
+            document.getElementById('remoteControllerView').classList.remove('hidden');
+            document.getElementById('remoteCtrlRoomLabel').textContent = code;
+            requestWakeLock();
+        }
+
+        function setRemoteLinkLost() {
+            document.getElementById('rcScriptPreview').textContent = 'Sin conexión con la pantalla. Reconectando...';
+        }
+
+        function sendToHost(msg) {
+            if (!hostConn || !hostConn.open) {
+                showToast('Sin conexión con la pantalla');
+                return false;
+            }
+            hostConn.send(msg);
+            return true;
+        }
+
+        function refreshRemoteControllerUI() {
+            document.getElementById('rcSpeedLabel').textContent = `${Number(remoteMirroredState.speed).toFixed(1)}x`;
+            document.getElementById('rcSpeedSlider').value = remoteMirroredState.speed;
+            document.getElementById('rcFontLabel').textContent = `${remoteMirroredState.fontSize} px`;
+
+            const pct = Number(remoteMirroredState.scrollPercent || 0);
+            document.getElementById('rcProgressLabel').textContent = `${pct}%`;
+            document.getElementById('rcProgressBar').style.width = `${pct}%`;
+
+            const previewEl = document.getElementById('rcScriptPreview');
+            if (previewEl && remoteMirroredState.scriptSnippet) {
+                previewEl.textContent = remoteMirroredState.scriptSnippet.replace(/\s+/g, ' ').trim();
+            }
+
+            const playIcon = document.getElementById('rcPlayIcon');
+            const playText = document.getElementById('rcPlayText');
+            if (remoteMirroredState.isPlaying) {
+                playIcon.className = 'ph-fill ph-pause text-2xl';
+                playText.textContent = 'PAUSAR';
+            } else {
+                playIcon.className = 'ph-fill ph-play text-2xl';
+                playText.textContent = 'REPRODUCIR';
+            }
+
+            styleIfvToggle('rcMirrorXBtn', Boolean(remoteMirroredState.mirrorX));
+            styleIfvToggle('rcVoiceBtn', Boolean(remoteMirroredState.voiceMode));
+        }
+
+        window.toggleRemoteScriptEditor = function() {
+            document.getElementById('rcScriptEditorBox').classList.toggle('hidden');
+        };
+
+        window.pushRemoteScriptToScreen = function() {
+            const newScript = document.getElementById('rcScriptTextarea').value;
+            if (remoteSet('script', newScript)) showToast('Guion enviado a la pantalla');
+        };
+
+        window.sendRemoteCommand = function(action) {
+            sendToHost({ type: 'command', action });
+        };
+
+        window.remoteAdjust = function(field, delta) {
+            let v = Number(remoteMirroredState[field] || 0) + delta;
+            if (field === 'speed') v = Math.max(0.5, Math.min(10, Math.round(v * 10) / 10));
+            if (field === 'fontSize') v = Math.max(24, Math.min(96, v));
+            remoteSet(field, v);
+        };
+
+        window.remoteSet = function(field, value) {
+            if (!sendToHost({ type: 'set', field, value })) return false;
+            remoteMirroredState[field] = value;
+            refreshRemoteControllerUI();
+            return true;
+        };
+
+        window.remoteToggle = function(field) {
+            remoteSet(field, !remoteMirroredState[field]);
+        };
+
+        window.disconnectRemoteMode = function() {
+            state.remoteRole = null;
+            closePeer();
+            state.roomCode = null;
+            releaseWakeLock();
+            document.getElementById('remoteControllerView').classList.add('hidden');
+            document.getElementById('editorView').classList.remove('hidden');
+        };
+
+        function checkUrlRoomParam() {
+            const params = new URLSearchParams(window.location.search);
+            const r = params.get('room');
+            if (r && r.length === 4) {
+                openModal('remoteModal');
+                switchRemoteTab('join');
+                document.getElementById('joinRoomInput').value = r.toUpperCase();
+                joinRemoteRoom(r.toUpperCase());
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 11. ARRANQUE INICIAL
+        // ---------------------------------------------------------------------
+        window.onload = function() {
+            initEditor();
+            renderActionPickerCards();
+            renderMappingsList();
+            applyVisualSettings();
+            syncHudVisibility();
+            loadSettings();
+            checkUrlRoomParam();
+            requestAnimationFrame(mainAnimationLoop);
+        };
+    </script>
+</body>
+</html>
