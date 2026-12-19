@@ -285,6 +285,20 @@
         #voiceLiveBanner { top: calc(var(--safe-top) + 12px); }
         #toastMsg { top: calc(var(--safe-top) + 16px); }
 
+        /* iOS 26: desde el acceso directo, la app se queda corta por abajo (la altura del reloj) si el documento
+           no mide al menos lo que la pantalla (WebKit 301108). El tope de 100lvh evita que la página se desplace. */
+        @media (display-mode: standalone), (display-mode: fullscreen) {
+            html, body.ifv-studio-bg {
+                min-height: min(100lvh, calc(100dvh + var(--safe-top)));
+            }
+        }
+
+        /* Con el visor abierto, todo lo que quede fuera de él lleva su mismo fondo */
+        html:has(#prompterView:not(.hidden)),
+        html:has(#prompterView:not(.hidden)) body { background: #000000; }
+        html:has(#prompterView.visor-bg-navy:not(.hidden)),
+        html:has(#prompterView.visor-bg-navy:not(.hidden)) body { background: #0b1d33; }
+
         /* El guion no pasa por debajo del reloj y la batería */
         #prompterView::after {
             content: '';
@@ -674,7 +688,7 @@
 
             <!-- Scroller Principal del Guion (Space Grotesk fija, color #e8f9ff) -->
             <div id="prompterScroller" class="w-full h-full overflow-y-auto no-scrollbar bg-transparent" style="scroll-behavior: auto;">
-                <div id="topSpacer" class="w-full" style="height: 34vh;"></div>
+                <div id="topSpacer" class="w-full" style="height: 34%;"></div>
 
                 <div id="prompterTextContainer" class="text-ifv-sky font-ifv-script tracking-tight" style="font-size: 46px; line-height: 1.48; padding-left: 12%; padding-right: 12%;">
                 </div>
@@ -2461,7 +2475,7 @@
             // Línea guía
             eyeGuideBar.style.display = state.showGuide ? 'flex' : 'none';
             eyeGuideBar.style.top = `${state.guidePos}%`;
-            topSpacer.style.height = `${state.guidePos}vh`;
+            topSpacer.style.height = `${state.guidePos}%`;
 
             // Espejo físico independiente (solo invierte #mirrorStage, el HUD y el logo quedan derechos)
             mirrorStage.classList.remove('mirror-none', 'mirror-x', 'mirror-y', 'mirror-xy');
