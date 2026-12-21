@@ -193,36 +193,41 @@
             color: #e8f9ff;
             font-family: 'Space Grotesk', sans-serif;
             font-weight: 500;
-            transition: color 0.14s ease, background-color 0.14s ease, opacity 0.18s ease, box-shadow 0.14s ease;
+            transition: color 0.12s ease, background-color 0.12s ease;
             cursor: pointer;
         }
         .tp-word:hover {
             background-color: rgba(70, 114, 151, 0.28);
         }
         .tp-word.word-cue {
-            color: #abc6d0;
+            color: rgba(171, 198, 208, 0.8);
             font-weight: 700;
-            opacity: 0.78;
         }
+        /* Ya leídas: atenuadas con el color (no con opacidad) para que el texto no pierda nitidez */
         .tp-word.word-spoken {
-            opacity: 0.32;
+            color: rgba(232, 249, 255, 0.38);
+        }
+        /* Las dos justo antes de la resaltada siguen legibles por si el alumno aún las está diciendo */
+        .tp-word.word-near {
+            color: rgba(232, 249, 255, 0.72);
         }
         .tp-word.word-active {
-            color: #e8f9ff;
-            background-color: rgba(70, 114, 151, 0.52);
-            box-shadow: 0 3px 0 0 #abc6d0, 0 0 18px rgba(70, 114, 151, 0.45);
-            opacity: 1 !important;
+            color: #ffffff;
+            background-color: rgba(70, 114, 151, 0.55);
+            box-shadow: 0 3px 0 0 #abc6d0;
         }
         /* Marcador visible de posición del seguimiento de voz incluso en pausa o tras desplazar */
         .tp-word.word-anchor {
             color: #e8f9ff;
             background-color: rgba(70, 114, 151, 0.34);
-            box-shadow: inset 0 -2px 0 0 #e8f9ff, 0 0 12px rgba(70, 114, 151, 0.35);
-            opacity: 1 !important;
+            box-shadow: inset 0 -2px 0 0 #e8f9ff;
         }
         .tp-word.word-next {
-            color: #e8f9ff;
-            opacity: 1;
+            color: #ffffff;
+        }
+        #prompterTextContainer {
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
         }
 
         /* Modo óptico en pantalla completa */
@@ -308,7 +313,6 @@
             right: calc(var(--safe-right) + var(--edge));
         }
         #btMapperModal > div, #remoteModal > div { max-height: 100%; }
-        #voiceLiveBanner { top: calc(var(--safe-top) + 12px); }
         #toastMsg { top: calc(var(--safe-top) + 16px); }
 
         /* iOS 26: desde el acceso directo, la app se queda corta por abajo (la altura del reloj) si el documento
@@ -713,7 +717,7 @@
             </div>
 
             <!-- Scroller Principal del Guion (Space Grotesk fija, color #e8f9ff) -->
-            <div id="prompterScroller" class="w-full h-full overflow-y-auto no-scrollbar bg-transparent" style="scroll-behavior: auto;">
+            <div id="prompterScroller" class="relative z-[21] w-full h-full overflow-y-auto no-scrollbar bg-transparent" style="scroll-behavior: auto;">
                 <div id="topSpacer" class="w-full" style="height: 34%;"></div>
 
                 <div id="prompterTextContainer" class="text-ifv-sky font-ifv-script tracking-tight" style="font-size: 46px; line-height: 1.48; padding-left: 12%; padding-right: 12%;">
@@ -727,14 +731,6 @@
         <div id="countdownOverlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
             <div id="countdownNumber" class="text-8xl sm:text-9xl font-ifv-heading font-bold text-ifv-sky drop-shadow-[0_0_30px_rgba(70,114,151,0.9)]">3</div>
             <p class="mt-3 text-xs uppercase tracking-[0.25em] text-ifv-pastel font-medium">Grabando en...</p>
-        </div>
-
-        <!-- INDICADOR EN VIVO DEL MICRÓFONO (NUNCA se invierte) -->
-        <div id="voiceLiveBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-ifv-navy/95 border border-ifv-aqua/75 text-xs backdrop-blur-md shadow-2xl pointer-events-auto">
-            <span class="w-2.5 h-2.5 rounded-full bg-ifv-sky mic-live shrink-0"></span>
-            <span id="voiceHeardText" class="text-ifv-sky font-medium max-w-[160px] sm:max-w-[240px] truncate">Escuchando voz en español...</span>
-            <span id="voiceAnchorBadge" class="text-[11px] font-medium text-ifv-sky bg-ifv-surface/85 px-2 py-0.5 rounded-full border border-ifv-pastel/25 max-w-[130px] truncate">Ancla: inicio</span>
-            <span id="voiceWordProgress" class="text-[11px] text-ifv-pastel pl-1 border-l border-ifv-pastel/25">0/0</span>
         </div>
 
         <!-- BOTÓN DISCRETO PARA DESPLEGAR / OCULTAR LA BARRA DE HERRAMIENTAS BAJO DEMANDA -->
@@ -1220,6 +1216,10 @@
 
         let smoothScrollY = 0;
         let voiceTargetScrollY = 0;
+        // Seguimiento de voz: posición confirmada por lo que ya se ha oído y ritmo de lectura reciente
+        let voiceConfirmedIdx = 0;
+        let voiceConfirmAt = 0;
+        let voicePaceLog = [];
         let lastFrameTime = performance.now();
         let hudHideTimer = null;
         let wakeLockSentinel = null;
@@ -1388,6 +1388,8 @@
                     const span = document.createElement('span');
 
                     if (isBracketCue) {
+                        const prevTok = scriptTokens[scriptTokens.length - 1];
+                        if (prevTok) prevTok.pauseAfter = true;
                         span.className = 'tp-word word-cue';
                         span.textContent = seg;
                         p.appendChild(span);
@@ -1412,6 +1414,7 @@
                             raw: seg,
                             norm: norm,
                             isStopWord: norm.length <= 2 || STOP_WORDS.has(norm),
+                            pauseAfter: /[,.;:!?…]["'»”)\]]*$/.test(seg),
                             el: span
                         });
                         idx++;
@@ -1422,8 +1425,15 @@
                     }
                 });
 
+                const lastTok = scriptTokens[scriptTokens.length - 1];
+                if (lastTok && lastTok.lineNumber === currentLineNumber) lastTok.pauseAfter = true;
+
                 prompterTextContainer.appendChild(p);
             });
+
+            let chars = 0;
+            scriptTokens.forEach(tok => { tok.charPos = chars; chars += tok.norm.length + 1; });
+            voiceResetTracking(0);
 
             applyVisualSettings();
             updateWordVisualStates();
@@ -1450,7 +1460,7 @@
         }
 
         function resetSpeechBufferForAnchor() {
-            segmentConsumedCounts = {};
+            segmentTokenCache = {};
             lastTranscriptSnapshot = '';
         }
 
@@ -1459,6 +1469,7 @@
             const clamped = Math.max(0, Math.min(scriptTokens.length - 1, wordIndex));
             state.currentWordIndex = clamped;
             state.voiceAnchorIndex = clamped;
+            voiceResetTracking(clamped);
             resetSpeechBufferForAnchor();
 
             updateWordVisualStates();
@@ -1481,8 +1492,10 @@
             for (let i = 0; i < scriptTokens.length; i++) {
                 const el = scriptTokens[i].el;
                 if (showVoiceProgress) {
-                    if (i < activeIdx) {
+                    if (i < activeIdx - 2) {
                         el.className = 'tp-word word-spoken';
+                    } else if (i < activeIdx) {
+                        el.className = 'tp-word word-near';
                     } else if (i === activeIdx) {
                         el.className = 'tp-word word-active';
                     } else {
@@ -1523,7 +1536,7 @@
         // ---------------------------------------------------------------------
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
-        let segmentConsumedCounts = {};
+        let segmentTokenCache = {};
         let lastTranscriptSnapshot = '';
 
         function similarityScore(spoken, target) {
@@ -1565,6 +1578,7 @@
             if (!scriptTokens.length || !allSegmentTokens.length) return;
             const { minSim, maxAhead, acceptThreshold } = getToleranceParams();
             const startCursor = Math.max(0, newStartIdx);
+            let cursor = voiceConfirmedIdx;
 
             for (let t = startCursor; t < allSegmentTokens.length; t++) {
                 const w0 = allSegmentTokens[t];
@@ -1572,19 +1586,23 @@
                 const wPrev2 = t >= 2 ? allSegmentTokens[t - 2] : null;
                 if (!w0) continue;
 
-                const curIdx = state.currentWordIndex;
+                const curIdx = cursor;
                 // Ventana asimétrica: -3 palabras atrás a +18 palabras hacia delante
                 const winStart = Math.max(0, curIdx - 3);
                 const winEnd = Math.min(scriptTokens.length - 1, curIdx + maxAhead);
 
                 let bestCandidateIdx = -1;
                 let bestTotalScore = 0;
+                let firstAheadFound = false;
 
                 for (let cand = winStart; cand <= winEnd; cand++) {
                     const candToken = scriptTokens[cand];
                     if (!candToken.norm) continue;
                     const sim0 = similarityScore(w0, candToken.norm);
                     if (sim0 < minSim) continue;
+                    // Primera vez que aparece esta palabra por delante: si se han perdido 3-4 palabras, se puede alcanzar sin esperar a otra
+                    const isFirstAhead = cand >= curIdx && !firstAheadFound;
+                    if (cand >= curIdx) firstAheadFound = true;
 
                     const jump = cand - curIdx;
                     let score = sim0;
@@ -1619,6 +1637,7 @@
                     if (jump >= 0 && jump <= 2) score += 0.28;
                     else if (jump > 2) score -= jump * 0.04;
                     else if (jump < 0) score -= 0.25;
+                    if (matchedSequenceCount === 1 && isFirstAhead && jump > 2 && jump <= 4 && sim0 >= 0.9 && candToken.norm.length >= 4) score += 0.2;
 
                     if (score > bestTotalScore) {
                         bestTotalScore = score;
@@ -1627,16 +1646,86 @@
                 }
 
                 if (bestCandidateIdx !== -1 && bestTotalScore >= acceptThreshold) {
-                    const nextActive = Math.min(scriptTokens.length - 1, bestCandidateIdx + 1);
-                    if (nextActive !== state.currentWordIndex) {
-                        state.currentWordIndex = nextActive;
-                        state.voiceAnchorIndex = nextActive;
-                        updateWordVisualStates();
-                        updateVoiceProgressBadge();
-                        voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
-                    }
+                    cursor = Math.min(scriptTokens.length - 1, bestCandidateIdx + 1);
                 }
             }
+
+            if (cursor !== voiceConfirmedIdx) voiceConfirm(cursor);
+        }
+
+        // ---------------------------------------------------------------------
+        // 4b. COMPENSACIÓN DEL RETRASO DEL RECONOCIMIENTO
+        // Cada palabra llega del reconocedor 0,3-0,8 s después de decirla. Con el ritmo de lectura reciente se
+        // adelanta el resaltado hasta donde va el alumno: como mucho 2 palabras y nunca más allá de una pausa
+        // (coma, punto, indicación o fin de línea). Si deja de hablar, el resaltado se queda quieto.
+        // ---------------------------------------------------------------------
+        const VOICE_LATENCY_MS = 350;
+        const VOICE_PAUSE_MS = 400;     // tras una pausa natural, el alumno tarda un poco en arrancar
+        const VOICE_HOLD_MS = 900;
+        const VOICE_MAX_LEAD = 2;
+
+        function voiceResetTracking(idx) {
+            voiceConfirmedIdx = idx;
+            voiceConfirmAt = performance.now();
+            voicePaceLog = [];
+        }
+
+        // Ritmo de lectura en caracteres por segundo (0 si aún no hay datos suficientes)
+        function voicePace() {
+            if (voicePaceLog.length < 3) return 0;
+            const a = voicePaceLog[0];
+            const b = voicePaceLog[voicePaceLog.length - 1];
+            const secs = (b.t - a.t) / 1000;
+            if (secs < 1.2) return 0;
+            return Math.max(6, Math.min(30, (b.pos - a.pos) / secs));
+        }
+
+        function voicePredictedIndex(now) {
+            const c = voiceConfirmedIdx;
+            const tok = scriptTokens[c];
+            const pace = voicePace();
+            if (!tok || !pace) return c;
+            const prev = scriptTokens[c - 1];
+            const pauseMs = prev && prev.pauseAfter ? VOICE_PAUSE_MS : 0;
+            const leadMs = Math.min(now - voiceConfirmAt, VOICE_HOLD_MS) + VOICE_LATENCY_MS - pauseMs;
+            if (leadMs <= 0) return c;
+            const target = tok.charPos + pace * leadMs / 1000;
+            let i = c;
+            while (i - c < VOICE_MAX_LEAD && i + 1 < scriptTokens.length && !scriptTokens[i].pauseAfter && scriptTokens[i + 1].charPos <= target) i++;
+            return i;
+        }
+
+        function setVoiceDisplay(idx) {
+            if (idx === state.currentWordIndex) return;
+            state.currentWordIndex = idx;
+            state.voiceAnchorIndex = idx;
+            updateWordVisualStates();
+            updateVoiceProgressBadge();
+            voiceTargetScrollY = computeScrollYForWord(idx);
+        }
+
+        function updateVoiceFollow(now) {
+            if (!state.voiceMode || !scriptTokens.length) return;
+            const c = voiceConfirmedIdx;
+            let shown = Math.max(state.currentWordIndex, voicePredictedIndex(now));
+            shown = Math.max(c, Math.min(shown, c + VOICE_MAX_LEAD, scriptTokens.length - 1));
+            setVoiceDisplay(shown);
+        }
+
+        function voiceConfirm(idx) {
+            const now = performance.now();
+            const prevIdx = voiceConfirmedIdx;
+            voiceConfirmedIdx = idx;
+            voiceConfirmAt = now;
+            if (idx < prevIdx || idx - prevIdx > 12) {
+                // Ha vuelto atrás o ha saltado mucho: se muestra tal cual y se vuelve a medir el ritmo
+                voicePaceLog = [];
+                setVoiceDisplay(idx);
+                return;
+            }
+            voicePaceLog.push({ t: now, pos: scriptTokens[idx] ? scriptTokens[idx].charPos : 0 });
+            while (voicePaceLog.length > 2 && now - voicePaceLog[0].t > 5000) voicePaceLog.shift();
+            updateVoiceFollow(now);
         }
 
         function startSpeechEngine() {
@@ -1657,10 +1746,6 @@
                 recognition.interimResults = true;
                 recognition.maxAlternatives = 1;
 
-                recognition.onstart = () => {
-                    const heardEl = document.getElementById('voiceHeardText');
-                    if (heardEl) heardEl.textContent = 'Micrófono activo · habla a tu ritmo...';
-                };
 
                 recognition.onresult = (event) => {
                     let latestDisplay = '';
@@ -1669,28 +1754,22 @@
                         latestDisplay = transcript.trim();
 
                         const cleanWords = latestDisplay.split(/\s+/).map(normalizeToken).filter(Boolean);
-                        let alreadyConsumed = segmentConsumedCounts[i] || 0;
+                        const prevWords = segmentTokenCache[i] || [];
 
-                        // Si el motor reinició o recortó el búfer de este segmento tras un re-anclaje, reiniciar contador de segmento
-                        if (cleanWords.length < alreadyConsumed) {
-                            alreadyConsumed = 0;
-                        }
+                        // El reconocedor suele corregir las últimas palabras que ya había dado. Se repasa desde la
+                        // primera que ha cambiado (como mucho las 3 últimas ya vistas) además de las nuevas.
+                        let same = 0;
+                        while (same < prevWords.length && same < cleanWords.length && prevWords[same] === cleanWords[same]) same++;
+                        let fromIdx = same >= prevWords.length
+                            ? prevWords.length
+                            : Math.max(same, Math.min(prevWords.length, cleanWords.length) - 3);
+                        fromIdx = Math.max(fromIdx, cleanWords.length - 12);
 
-                        if (cleanWords.length > alreadyConsumed) {
-                            processSpokenStream(cleanWords, alreadyConsumed);
-                            segmentConsumedCounts[i] = cleanWords.length;
-                        } else if (cleanWords.length > 0 && event.results[i].isFinal) {
-                            processSpokenStream(cleanWords, Math.max(0, cleanWords.length - 2));
-                            segmentConsumedCounts[i] = cleanWords.length;
-                        }
+                        if (fromIdx < cleanWords.length) processSpokenStream(cleanWords, fromIdx);
+                        segmentTokenCache[i] = cleanWords;
                     }
 
-                    if (latestDisplay) {
-                        lastTranscriptSnapshot = latestDisplay;
-                        const snippet = latestDisplay.split(/\s+/).slice(-5).join(' ');
-                        const heardEl = document.getElementById('voiceHeardText');
-                        if (heardEl) heardEl.textContent = `Oído: "${snippet}"`;
-                    }
+                    if (latestDisplay) lastTranscriptSnapshot = latestDisplay;
                 };
 
                 recognition.onerror = (ev) => {
@@ -1782,6 +1861,7 @@
             }
             state.currentWordIndex = closestIdx;
             state.voiceAnchorIndex = closestIdx;
+            voiceResetTracking(closestIdx);
             resetSpeechBufferForAnchor();
             updateVoiceProgressBadge();
         }
@@ -1847,6 +1927,7 @@
 
             if (state.inPrompter) {
                 if (state.voiceMode) {
+                    updateVoiceFollow(performance.now());
                     const lerpFactor = 1 - Math.pow(1 - 0.16, dt * 60);
                     const diff = voiceTargetScrollY - smoothScrollY;
                     if (Math.abs(diff) > 0.4) {
@@ -1997,6 +2078,7 @@
             state.isPlaying = false;
             state.currentWordIndex = 0;
             state.voiceAnchorIndex = 0;
+            voiceResetTracking(0);
             state.scrollPercent = 0;
             smoothScrollY = 0;
             voiceTargetScrollY = 0;
@@ -2563,11 +2645,6 @@
             document.getElementById('cfgVoiceBtn').textContent = state.voiceMode ? 'Activo' : 'Desactivado';
             styleIfvToggle('cfgVoiceBtn', state.voiceMode);
             styleIfvToggle('hudVoiceBtn', state.voiceMode);
-
-            const voiceBanner = document.getElementById('voiceLiveBanner');
-            const showVoiceBanner = state.inPrompter && state.voiceMode;
-            voiceBanner.classList.toggle('hidden', !showVoiceBanner);
-            voiceBanner.classList.toggle('flex', showVoiceBanner);
 
             const playIcon = document.getElementById('playPauseIcon');
             const playLabel = document.getElementById('playPauseLabel');
