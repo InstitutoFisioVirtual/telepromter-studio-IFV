@@ -195,6 +195,7 @@
             font-weight: 500;
             transition: color 0.12s ease, background-color 0.12s ease;
             cursor: pointer;
+            position: relative;   /* por encima de la franja de línea resaltada */
         }
         .tp-word:hover {
             background-color: rgba(70, 114, 151, 0.28);
@@ -222,8 +223,19 @@
             background-color: rgba(70, 114, 151, 0.34);
             box-shadow: inset 0 -2px 0 0 #e8f9ff;
         }
-        .tp-word.word-next {
+        .tp-word.word-next,
+        .tp-word.word-line {
             color: #ffffff;
+        }
+        /* Modo «Línea»: franja detrás de la línea que se está leyendo */
+        #voiceLineBand {
+            position: absolute;
+            z-index: 0;
+            border-radius: 12px;
+            background-color: rgba(70, 114, 151, 0.38);
+            box-shadow: inset 4px 0 0 0 #abc6d0;
+            pointer-events: none;
+            transition: top 0.18s ease, height 0.18s ease;
         }
         #prompterTextContainer {
             -webkit-font-smoothing: antialiased;
@@ -693,6 +705,16 @@
                             </select>
                         </div>
                     </div>
+
+                    <div class="pt-2 border-t border-ifv-pastel/15">
+                        <span class="text-[10px] text-ifv-pastel block mb-1">Qué se resalta mientras lees</span>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button id="cfgHlWordBtn" onclick="updateVoiceHighlight('word')" class="px-2 py-1.5 rounded-lg text-xs font-bold border transition">Palabra</button>
+                            <button id="cfgHlLineBtn" onclick="updateVoiceHighlight('line')" class="px-2 py-1.5 rounded-lg text-xs font-bold border transition">Línea</button>
+                            <button id="cfgHlNoneBtn" onclick="updateVoiceHighlight('none')" class="px-2 py-1.5 rounded-lg text-xs font-bold border transition">Nada</button>
+                        </div>
+                        <p id="cfgHlHint" class="text-[11px] text-ifv-pastel mt-1.5"></p>
+                    </div>
                 </div>
 
             </div>
@@ -718,6 +740,7 @@
 
             <!-- Scroller Principal del Guion (Space Grotesk fija, color #e8f9ff) -->
             <div id="prompterScroller" class="relative z-[21] w-full h-full overflow-y-auto no-scrollbar bg-transparent" style="scroll-behavior: auto;">
+                <div id="voiceLineBand" class="hidden"></div>
                 <div id="topSpacer" class="w-full" style="height: 34%;"></div>
 
                 <div id="prompterTextContainer" class="text-ifv-sky font-ifv-script tracking-tight" style="font-size: 46px; line-height: 1.48; padding-left: 12%; padding-right: 12%;">
@@ -1158,6 +1181,7 @@
             voiceMode: false,
             voiceLang: 'es-ES',
             voiceTolerance: 'balanced',   // 'precise' | 'balanced' | 'flexible'
+            voiceHighlight: 'word',       // 'word' | 'line' | 'none': qué se resalta al seguir la voz
             currentWordIndex: 0,
             voiceAnchorIndex: 0,
             // Mando BT (salto configurable de 1 a 8 líneas)
@@ -1218,8 +1242,8 @@
         let voiceTargetScrollY = 0;
         // Seguimiento de voz: posición confirmada por lo que ya se ha oído y ritmo de lectura reciente
         let voiceConfirmedIdx = 0;
-        let voiceConfirmAt = 0;
         let voicePaceLog = [];
+        let voiceLead = 1;
         let lastFrameTime = performance.now();
         let hudHideTimer = null;
         let wakeLockSentinel = null;
@@ -1389,7 +1413,7 @@
 
                     if (isBracketCue) {
                         const prevTok = scriptTokens[scriptTokens.length - 1];
-                        if (prevTok) prevTok.pauseAfter = true;
+                        if (prevTok) prevTok.breakAfter = true;
                         span.className = 'tp-word word-cue';
                         span.textContent = seg;
                         p.appendChild(span);
@@ -1414,7 +1438,6 @@
                             raw: seg,
                             norm: norm,
                             isStopWord: norm.length <= 2 || STOP_WORDS.has(norm),
-                            pauseAfter: /[,.;:!?…]["'»”)\]]*$/.test(seg),
                             el: span
                         });
                         idx++;
@@ -1426,13 +1449,11 @@
                 });
 
                 const lastTok = scriptTokens[scriptTokens.length - 1];
-                if (lastTok && lastTok.lineNumber === currentLineNumber) lastTok.pauseAfter = true;
+                if (lastTok && lastTok.lineNumber === currentLineNumber) lastTok.breakAfter = true;
 
                 prompterTextContainer.appendChild(p);
             });
 
-            let chars = 0;
-            scriptTokens.forEach(tok => { tok.charPos = chars; chars += tok.norm.length + 1; });
             voiceResetTracking(0);
 
             applyVisualSettings();
@@ -1488,10 +1509,26 @@
             const activeIdx = state.currentWordIndex;
             const anchorIdx = state.voiceAnchorIndex;
             const showVoiceProgress = state.voiceMode;
+            const mode = state.voiceHighlight;
+
+            // Modo «Línea»: palabras que comparten renglón con la actual
+            let lineStart = -1, lineEnd = -1;
+            if (showVoiceProgress && mode === 'line' && scriptTokens[activeIdx]) {
+                const top = scriptTokens[activeIdx].el.offsetTop;
+                const visible = scriptTokens[activeIdx].el.offsetParent !== null;
+                const sameLine = (i) => visible && Math.abs(scriptTokens[i].el.offsetTop - top) < 3;
+                lineStart = lineEnd = activeIdx;
+                while (lineStart > 0 && sameLine(lineStart - 1)) lineStart--;
+                while (lineEnd < scriptTokens.length - 1 && sameLine(lineEnd + 1)) lineEnd++;
+            }
 
             for (let i = 0; i < scriptTokens.length; i++) {
                 const el = scriptTokens[i].el;
-                if (showVoiceProgress) {
+                if (showVoiceProgress && mode === 'none') {
+                    el.className = 'tp-word';
+                } else if (showVoiceProgress && mode === 'line') {
+                    el.className = i < lineStart ? 'tp-word word-spoken' : (i <= lineEnd ? 'tp-word word-line' : 'tp-word word-next');
+                } else if (showVoiceProgress) {
                     if (i < activeIdx - 2) {
                         el.className = 'tp-word word-spoken';
                     } else if (i < activeIdx) {
@@ -1501,12 +1538,32 @@
                     } else {
                         el.className = 'tp-word word-next';
                     }
-                } else if (i === anchorIdx) {
+                } else if (i === anchorIdx && mode !== 'none') {
                     el.className = 'tp-word word-anchor';
                 } else {
                     el.className = 'tp-word';
                 }
             }
+            positionLineBand(lineStart, lineEnd);
+        }
+
+        function positionLineBand(startIdx, endIdx) {
+            const band = document.getElementById('voiceLineBand');
+            if (!band) return;
+            const tok = scriptTokens[startIdx];
+            if (!tok || endIdx < startIdx || tok.el.offsetParent === null) {
+                band.classList.add('hidden');
+                return;
+            }
+            const cs = getComputedStyle(prompterTextContainer);
+            const padL = parseFloat(cs.paddingLeft) || 0;
+            const padR = parseFloat(cs.paddingRight) || 0;
+            const extra = Math.round(state.fontSize * 0.3);
+            band.style.left = `${prompterTextContainer.offsetLeft + padL - extra}px`;
+            band.style.width = `${prompterTextContainer.clientWidth - padL - padR + extra * 2}px`;
+            band.style.top = `${tok.el.offsetTop - extra * 0.4}px`;
+            band.style.height = `${tok.el.offsetHeight + extra * 0.8}px`;
+            band.classList.remove('hidden');
         }
 
         function updateVoiceProgressBadge() {
@@ -1654,44 +1711,45 @@
         }
 
         // ---------------------------------------------------------------------
-        // 4b. COMPENSACIÓN DEL RETRASO DEL RECONOCIMIENTO
-        // Cada palabra llega del reconocedor 0,3-0,8 s después de decirla. Con el ritmo de lectura reciente se
-        // adelanta el resaltado hasta donde va el alumno: como mucho 2 palabras y nunca más allá de una pausa
-        // (coma, punto, indicación o fin de línea). Si deja de hablar, el resaltado se queda quieto.
+        // 4b. ADELANTO DEL RESALTADO
+        // Cada palabra llega del reconocedor con algo de retraso. En modo «Palabra» el resaltado va de 1 a 3 palabras
+        // por delante de la siguiente que toca decir, según el ritmo de lectura (cuanto más rápido, más adelanto).
+        // En «Línea» y «Nada» se adelanta 1. Nunca salta al párrafo siguiente (ni pasa una indicación) antes de
+        // terminar el actual, y si el alumno se calla el resaltado se queda quieto.
         // ---------------------------------------------------------------------
-        const VOICE_LATENCY_MS = 350;
-        const VOICE_PAUSE_MS = 400;     // tras una pausa natural, el alumno tarda un poco en arrancar
-        const VOICE_HOLD_MS = 900;
-        const VOICE_MAX_LEAD = 2;
+        const VOICE_MAX_LEAD = 3;
 
         function voiceResetTracking(idx) {
             voiceConfirmedIdx = idx;
-            voiceConfirmAt = performance.now();
             voicePaceLog = [];
+            voiceLead = 1;
         }
 
-        // Ritmo de lectura en caracteres por segundo (0 si aún no hay datos suficientes)
-        function voicePace() {
+        // Palabras por segundo en los últimos segundos (0 si aún no hay datos suficientes)
+        function voiceWordsPerSec() {
             if (voicePaceLog.length < 3) return 0;
             const a = voicePaceLog[0];
             const b = voicePaceLog[voicePaceLog.length - 1];
             const secs = (b.t - a.t) / 1000;
-            if (secs < 1.2) return 0;
-            return Math.max(6, Math.min(30, (b.pos - a.pos) / secs));
+            return secs >= 1.5 ? (b.idx - a.idx) / secs : 0;
         }
 
-        function voicePredictedIndex(now) {
+        // Lento (menos de ~2 palabras/s): 1 · normal: 2 · rápido (más de ~2,9): 3. Con margen para que no cambie a cada momento.
+        function updateVoiceLead() {
+            const wps = voiceWordsPerSec();
+            if (!wps) return;
+            const up = [0, 2.1, 2.9];
+            const down = [0, 0, 1.9, 2.7];
+            while (voiceLead < VOICE_MAX_LEAD && wps >= up[voiceLead]) voiceLead++;
+            while (voiceLead > 1 && wps < down[voiceLead]) voiceLead--;
+        }
+
+        function voiceTargetIndex() {
             const c = voiceConfirmedIdx;
-            const tok = scriptTokens[c];
-            const pace = voicePace();
-            if (!tok || !pace) return c;
-            const prev = scriptTokens[c - 1];
-            const pauseMs = prev && prev.pauseAfter ? VOICE_PAUSE_MS : 0;
-            const leadMs = Math.min(now - voiceConfirmAt, VOICE_HOLD_MS) + VOICE_LATENCY_MS - pauseMs;
-            if (leadMs <= 0) return c;
-            const target = tok.charPos + pace * leadMs / 1000;
+            if (!voicePaceLog.length) return c;   // aún no se ha oído nada desde que se colocó el marcador
+            const lead = state.voiceHighlight === 'word' ? voiceLead : 1;
             let i = c;
-            while (i - c < VOICE_MAX_LEAD && i + 1 < scriptTokens.length && !scriptTokens[i].pauseAfter && scriptTokens[i + 1].charPos <= target) i++;
+            while (i - c < lead && i + 1 < scriptTokens.length && !scriptTokens[i].breakAfter) i++;
             return i;
         }
 
@@ -1704,10 +1762,10 @@
             voiceTargetScrollY = computeScrollYForWord(idx);
         }
 
-        function updateVoiceFollow(now) {
+        function updateVoiceFollow() {
             if (!state.voiceMode || !scriptTokens.length) return;
             const c = voiceConfirmedIdx;
-            let shown = Math.max(state.currentWordIndex, voicePredictedIndex(now));
+            let shown = Math.max(state.currentWordIndex, voiceTargetIndex());
             shown = Math.max(c, Math.min(shown, c + VOICE_MAX_LEAD, scriptTokens.length - 1));
             setVoiceDisplay(shown);
         }
@@ -1716,17 +1774,30 @@
             const now = performance.now();
             const prevIdx = voiceConfirmedIdx;
             voiceConfirmedIdx = idx;
-            voiceConfirmAt = now;
             if (idx < prevIdx || idx - prevIdx > 12) {
-                // Ha vuelto atrás o ha saltado mucho: se muestra tal cual y se vuelve a medir el ritmo
-                voicePaceLog = [];
+                // Ha vuelto atrás o ha saltado mucho: se coloca ahí y se vuelve a medir el ritmo
+                voicePaceLog = [{ t: now, idx }];
                 setVoiceDisplay(idx);
+                updateVoiceFollow();
                 return;
             }
-            voicePaceLog.push({ t: now, pos: scriptTokens[idx] ? scriptTokens[idx].charPos : 0 });
+            voicePaceLog.push({ t: now, idx });
             while (voicePaceLog.length > 2 && now - voicePaceLog[0].t > 5000) voicePaceLog.shift();
-            updateVoiceFollow(now);
+            updateVoiceLead();
+            updateVoiceFollow();
         }
+
+        window.updateVoiceHighlight = function(mode) {
+            state.voiceHighlight = ['word', 'line', 'none'].includes(mode) ? mode : 'word';
+            if (state.voiceHighlight !== 'word' && state.currentWordIndex > voiceConfirmedIdx + 1) {
+                state.currentWordIndex = voiceConfirmedIdx;   // que el nuevo modo no arrastre el adelanto del anterior
+            }
+            applyVisualSettings();
+            updateVoiceFollow();
+            updateWordVisualStates();
+            if (state.inPrompter && state.voiceMode) voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            saveSettings();
+        };
 
         function startSpeechEngine() {
             if (!SpeechRecognitionAPI) {
@@ -1927,7 +1998,7 @@
 
             if (state.inPrompter) {
                 if (state.voiceMode) {
-                    updateVoiceFollow(performance.now());
+                    updateVoiceFollow();
                     const lerpFactor = 1 - Math.pow(1 - 0.16, dt * 60);
                     const diff = voiceTargetScrollY - smoothScrollY;
                     if (Math.abs(diff) > 0.4) {
@@ -2645,6 +2716,15 @@
             document.getElementById('cfgVoiceBtn').textContent = state.voiceMode ? 'Activo' : 'Desactivado';
             styleIfvToggle('cfgVoiceBtn', state.voiceMode);
             styleIfvToggle('hudVoiceBtn', state.voiceMode);
+            styleIfvToggle('cfgHlWordBtn', state.voiceHighlight === 'word');
+            styleIfvToggle('cfgHlLineBtn', state.voiceHighlight === 'line');
+            styleIfvToggle('cfgHlNoneBtn', state.voiceHighlight === 'none');
+            document.getElementById('cfgHlHint').textContent = {
+                word: 'La palabra va de 1 a 3 por delante según tu ritmo.',
+                line: 'Se marca la línea entera que estás leyendo.',
+                none: 'Sin marcas: el texto solo avanza con tu voz.'
+            }[state.voiceHighlight];
+            if (state.inPrompter && state.voiceMode && state.voiceHighlight === 'line') updateWordVisualStates();
 
             const playIcon = document.getElementById('playPauseIcon');
             const playLabel = document.getElementById('playPauseLabel');
@@ -2760,6 +2840,7 @@
                 renderMappingsList();
             }
             if (typeof d.stepLines === 'number') updateStepLines(d.stepLines);
+            if (['word', 'line', 'none'].includes(d.voiceHighlight)) state.voiceHighlight = d.voiceHighlight;
             applyVisualSettings();
         }
 
@@ -2777,7 +2858,8 @@
                     readingWidth: state.readingWidth,
                     script: state.script,
                     mappings: buttonMappings,
-                    stepLines: state.stepLines
+                    stepLines: state.stepLines,
+                    voiceHighlight: state.voiceHighlight
                 }));
             } catch (e) {}
         }
@@ -2785,6 +2867,15 @@
             clearTimeout(savePrefTimer);
             savePrefTimer = setTimeout(writeSettings, 350);
         }
+        // Al girar el móvil o cambiar el tamaño de la ventana cambian los renglones
+        window.addEventListener('resize', () => {
+            if (!state.inPrompter || !state.voiceMode) return;
+            requestAnimationFrame(() => {
+                if (state.voiceHighlight === 'line') updateWordVisualStates();
+                voiceTargetScrollY = computeScrollYForWord(state.currentWordIndex);
+            });
+        });
+
         // Si se cierra la pestaña justo después de escribir, no se pierde el último cambio
         window.addEventListener('pagehide', () => { if (savePrefTimer) writeSettings(); });
 
